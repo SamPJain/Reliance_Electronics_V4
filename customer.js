@@ -10,6 +10,7 @@ const email = v => String(v||"").trim().toLowerCase();
 const text = (v,n=500) => String(v||"").trim().slice(0,n);
 const schema = [
 `CREATE TABLE IF NOT EXISTS v4_customers(id INT AUTO_INCREMENT PRIMARY KEY,email VARCHAR(254) UNIQUE NOT NULL,name VARCHAR(150) NOT NULL,password_hash VARCHAR(200) NULL,invite_hash CHAR(64) NULL,invite_expires DATETIME NULL,active BOOLEAN DEFAULT TRUE)`,
+`CREATE TABLE IF NOT EXISTS v4_password_resets(customer_id INT PRIMARY KEY,token_hash CHAR(64) UNIQUE NOT NULL,expires_at DATETIME NOT NULL,FOREIGN KEY(customer_id) REFERENCES v4_customers(id))`,
 `CREATE TABLE IF NOT EXISTS v4_customer_sessions(token_hash CHAR(64) PRIMARY KEY,customer_id INT NOT NULL,expires_at DATETIME NOT NULL,FOREIGN KEY(customer_id) REFERENCES v4_customers(id))`,
 `CREATE TABLE IF NOT EXISTS v4_customer_quotes(quote_id INT PRIMARY KEY,customer_id INT NOT NULL,FOREIGN KEY(quote_id) REFERENCES v3_quotes(id),FOREIGN KEY(customer_id) REFERENCES v4_customers(id))`,
 `CREATE TABLE IF NOT EXISTS v4_orders(id INT AUTO_INCREMENT PRIMARY KEY,quote_id INT UNIQUE NOT NULL,customer_id INT NOT NULL,status VARCHAR(40) NOT NULL DEFAULT 'Confirmed',tracking VARCHAR(250) NOT NULL DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(quote_id) REFERENCES v3_quotes(id),FOREIGN KEY(customer_id) REFERENCES v4_customers(id))`,
@@ -27,6 +28,40 @@ module.exports = (app,db,business) => {
   req.customer=u;req.customerToken=token;next();
  });
  const limit=rateLimit({windowMs:900000,limit:15});
+
+ const resetLimit=rateLimit({windowMs:900000,limit:5});
+ app.post("/api/customer/forgot-password",resetLimit,wrap(async(req,res)=>{
+  const origin=new URL(process.env.PUBLIC_SITE_URL || "https://reliance-india.com");
+  if(origin.protocol!=="https:" && !(origin.protocol==="http:" && ["localhost","127.0.0.1"].includes(origin.hostname))) throw fail("Invalid public site configuration",503);
+  if(!process.env.SMTP_HOST||!process.env.SMTP_USER||!process.env.SMTP_PASSWORD)throw fail("Password reset email is not configured",503);
+  const e=email(req.body?.email);
+  if(e.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))throw fail("Enter a valid email");
+  const token=crypto.randomBytes(32).toString("hex");
+  const [u]=await query("SELECT id,email FROM v4_customers WHERE email=? AND active=1 AND password_hash IS NOT NULL",[e]);
+  if(u){
+   await query("INSERT INTO v4_password_resets(customer_id,token_hash,expires_at) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 30 MINUTE)) ON DUPLICATE KEY UPDATE token_hash=VALUES(token_hash),expires_at=VALUES(expires_at)",[u.id,hash(token)]);
+   const link=new URL("/customer",origin);link.hash="reset="+token;
+   const port=Number(process.env.SMTP_PORT||587);
+   const transport=require("nodemailer").createTransport({host:process.env.SMTP_HOST,port,secure:port===465,requireTLS:port!==465,auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASSWORD},connectionTimeout:8000,socketTimeout:10000});
+   try{await transport.sendMail({from:process.env.SMTP_USER,to:u.email,subject:"Reliance Electronics - Password reset",text:"Reset your password using this link:\n"+link.href+"\n\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email."});}
+   catch(err){await query("DELETE FROM v4_password_resets WHERE customer_id=? AND token_hash=?",[u.id,hash(token)]);console.error("[PASSWORD RESET] Email delivery failed",err.code||"SMTP_ERROR");}
+  }
+  res.json({ok:true,message:"If an active account exists, a reset link will be sent to its email."});
+ }));
+ app.post("/api/customer/reset-password",resetLimit,wrap(async(req,res)=>{
+  const token=req.body?.token,password=req.body?.password;
+  if(typeof token!=="string"||!/^[a-f0-9]{64}$/.test(token)||typeof password!=="string"||password.length<16||password.length>256)throw fail("Use a valid reset link and a password of 16–256 characters");
+  const salt=crypto.randomBytes(16).toString("hex"),key=(await scrypt(password,salt,64)).toString("hex");
+  await transaction(async c=>{
+   const [[r]]=await c.execute("SELECT customer_id FROM v4_password_resets WHERE token_hash=? AND expires_at>NOW() FOR UPDATE",[hash(token)]);
+   if(!r)throw fail("Invalid or expired reset link");
+   const [updated]=await c.execute("UPDATE v4_customers SET password_hash=? WHERE id=? AND active=1 AND password_hash IS NOT NULL",[salt+":"+key,r.customer_id]);
+   if(!updated.affectedRows)throw fail("Invalid or expired reset link");
+   await c.execute("DELETE FROM v4_password_resets WHERE customer_id=?",[r.customer_id]);
+   await c.execute("DELETE FROM v4_customer_sessions WHERE customer_id=?",[r.customer_id]);
+  });
+  res.json({ok:true});
+ }));
  app.post("/api/customer/activate",limit,wrap(async(req,res)=>{
   const token=text(req.body.token,128), password=req.body.password;
   if(!/^[a-f0-9]{64}$/.test(token)||typeof password!=="string"||password.length<16||password.length>256) throw fail("Use a valid invitation and a password of 16–256 characters");
@@ -44,7 +79,8 @@ module.exports = (app,db,business) => {
   if(!u?.password_hash||!valid) throw fail("Invalid credentials");
   const token=crypto.randomBytes(32).toString("hex");
   await query("DELETE FROM v4_customer_sessions WHERE expires_at<=NOW()");
-  await query("INSERT INTO v4_customer_sessions VALUES (?,?,DATE_ADD(NOW(),INTERVAL 8 HOUR))",[hash(token),u.id]);
+  const session=await query("INSERT INTO v4_customer_sessions(token_hash,customer_id,expires_at) SELECT ?,id,DATE_ADD(NOW(),INTERVAL 8 HOUR) FROM v4_customers WHERE id=? AND password_hash=? AND active=1",[hash(token),u.id,u.password_hash]);
+  if(!session.affectedRows)throw fail("Invalid credentials");
   res.json({token});
  }));
  app.post("/api/customer/logout",auth,wrap(async(req,res)=>{await query("DELETE FROM v4_customer_sessions WHERE token_hash=?",[hash(req.customerToken)]);res.json({ok:true});}));

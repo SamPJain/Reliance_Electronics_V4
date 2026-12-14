@@ -1,0 +1,1 @@
+Customer enquiries now appear above the business dashboard. Action column is sticky. Admin-only deletion retained. Copy your existing .env privately; run npm ci --include=dev, npm run build, npm start. No dist or node_modules included. JSX parser checked; live build and database not tested.

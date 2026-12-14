@@ -1,0 +1,151 @@
+{
+  "fields": [
+    {
+      "group": "Dimensions",
+      "key": "height_mm",
+      "label": "Height",
+      "unit": "mm"
+    },
+    {
+      "group": "Dimensions",
+      "key": "width_mm",
+      "label": "Width",
+      "unit": "mm"
+    },
+    {
+      "group": "Dimensions",
+      "key": "depth_mm",
+      "label": "Depth",
+      "unit": "mm"
+    },
+    {
+      "group": "Dimensions",
+      "key": "weight_kg",
+      "label": "Weight",
+      "unit": "kg"
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "technology",
+      "label": "Detection / inspection technology",
+      "unit": ""
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "detection_range",
+      "label": "Detection range",
+      "unit": ""
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "sensitivity",
+      "label": "Sensitivity",
+      "unit": ""
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "zones",
+      "label": "Detection zones",
+      "unit": ""
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "viewing_area",
+      "label": "Viewing area",
+      "unit": ""
+    },
+    {
+      "group": "Detection & inspection",
+      "key": "alarm",
+      "label": "Alarm indication",
+      "unit": ""
+    },
+    {
+      "group": "Electrical",
+      "key": "power_supply",
+      "label": "Power supply",
+      "unit": ""
+    },
+    {
+      "group": "Electrical",
+      "key": "voltage",
+      "label": "Operating voltage",
+      "unit": ""
+    },
+    {
+      "group": "Electrical",
+      "key": "power_w",
+      "label": "Power consumption",
+      "unit": "W"
+    },
+    {
+      "group": "Electrical",
+      "key": "battery_hours",
+      "label": "Battery life",
+      "unit": "hours"
+    },
+    {
+      "group": "Deployment",
+      "key": "portability",
+      "label": "Portability",
+      "unit": ""
+    },
+    {
+      "group": "Deployment",
+      "key": "material",
+      "label": "Construction material",
+      "unit": ""
+    },
+    {
+      "group": "Deployment",
+      "key": "temperature",
+      "label": "Operating temperature",
+      "unit": ""
+    },
+    {
+      "group": "Deployment",
+      "key": "application",
+      "label": "Applications",
+      "unit": ""
+    },
+    {
+      "group": "Deployment",
+      "key": "installation",
+      "label": "Installation",
+      "unit": ""
+    },
+    {
+      "group": "Deployment",
+      "key": "warranty_months",
+      "label": "Warranty",
+      "unit": "months"
+    }
+  ],
+  "defaults": {
+    "hand-held-metal-detectors": {
+      "portability": "Portable",
+      "application": "Security checkpoints"
+    },
+    "door-frame-metal-detectors": {
+      "technology": "Walk-through metal detection",
+      "zones": "Multiple (count not specified)",
+      "application": "Entrance screening"
+    },
+    "deep-search-metal-detectors": {
+      "portability": "Portable",
+      "application": "Deep search"
+    },
+    "under-vehicle-search-mirrors": {
+      "technology": "Visual inspection",
+      "portability": "Portable",
+      "application": "Under-vehicle inspection"
+    },
+    "letter-bomb-detectors": {
+      "portability": "Portable",
+      "application": "Letter and package screening"
+    },
+    "security-inspection-systems": {
+      "application": "Integrated security screening"
+    }
+  }
+}

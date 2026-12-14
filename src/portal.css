@@ -1,0 +1,189 @@
+.portal {
+    padding: 40px 20px;
+    min-height: 55vh
+}
+
+.portal form {
+    display: grid;
+    gap: 12px;
+    max-width: 650px;
+    margin: 20px 0
+}
+
+.portal label,
+.portal-chat label {
+    display: grid;
+    gap: 5px
+}
+
+.portal input:not([type=checkbox]),
+.portal textarea,
+.portal select,
+.portal-chat input {
+    padding: 10px;
+    border: 1px solid #aab5c0;
+    border-radius: 6px;
+    width: 100%;
+    color: #172b40;
+    background: white
+}
+
+.portal button,
+.portal-actions button,
+.portal-chat button,
+.portal-error button {
+    background: #123b55;
+    color: white;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer
+}
+
+.portal button:disabled,
+.portal-actions button:disabled {
+    opacity: .5;
+    cursor: not-allowed
+}
+
+.portal-actions,
+.portal-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0
+}
+
+.portal-row {
+    padding: 12px;
+    border-bottom: 1px solid #ccd5dc
+}
+
+.portal-row input {
+    max-width: 100px
+}
+
+.portal-scroll {
+    overflow-x: auto
+}
+
+.portal table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 500px
+}
+
+.portal td,
+.portal th {
+    padding: 12px;
+    border: 1px solid #ccd5dc;
+    text-align: left;
+    vertical-align: top
+}
+
+.portal-chat {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 1000;
+    max-width: calc(100vw - 36px)
+}
+
+.portal-chat-body {
+    width: 340px;
+    max-width: 100%;
+    max-height: 65vh;
+    overflow: auto;
+    background: white;
+    color: #172b40;
+    padding: 16px;
+    border: 1px solid #ccd5dc;
+    border-radius: 10px;
+    box-shadow: 0 8px 30px #0002
+}
+
+.portal-chat-body form {
+    display: grid;
+    gap: 8px
+}
+
+.portal-error {
+    padding: 12px;
+    background: #fff0dc;
+    color: #663600
+}
+
+
+/* Enquiry table: keep the Action column visible while scrolling. */
+.portal .enquiry-table-scroll {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.portal .enquiry-table-scroll table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.portal .enquiry-table-scroll td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.portal .enquiry-table-scroll td:nth-child(4) {
+  min-width: 160px;
+  max-width: 260px;
+}
+.portal .enquiry-table-scroll .enquiry-action-column {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 112px;
+  width: 112px;
+  background: white;
+  color: #172b40;
+  text-align: center;
+  box-shadow: -4px 0 8px #0001;
+}
+.portal .enquiry-table-scroll th.enquiry-action-column {
+  background: #f1f5f9;
+  z-index: 3;
+}
+.portal .delete-enquiry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #dc2626;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.portal .delete-enquiry-btn:hover:not(:disabled) { background: #b91c1c; }
+.portal .delete-enquiry-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Technical comparison */
+.portal .compare-picker {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:20px 0}
+.portal .compare-picker label {display:flex;align-items:center;gap:8px;padding:12px;border:1px solid #ccd5dc;border-radius:8px}
+.portal .portal-actions label {display:flex;align-items:center;gap:8px}
+.portal .technical-compare {max-width:100%;overflow-x:auto;margin:20px 0}
+.portal .technical-compare table {border-collapse:separate;border-spacing:0;min-width:640px;table-layout:fixed}
+.portal .technical-compare th,.portal .technical-compare td {overflow-wrap:anywhere;vertical-align:middle}
+.portal .technical-compare th:first-child:not([colspan]) {position:sticky;left:0;background:#f1f5f9;z-index:1;width:160px}
+.portal .technical-compare thead th {background:#f1f5f9;text-align:center}
+.portal .technical-compare thead img {display:block;width:100%;height:130px;object-fit:contain;margin:0 auto 10px}
+.portal .technical-compare thead a {display:block;font-weight:600}
+.portal .technical-compare thead button {margin:5px 2px;font-size:12px}
+.portal .technical-compare .compare-group th {background:#173b55;color:white}
+.portal .technical-compare .compare-difference td {background:#fff4d6}
+.portal .compare-missing,.portal .compare-note {color:#526477}
+.portal .spec-editor {display:grid;gap:12px;border:1px solid #ccd5dc;border-radius:8px;padding:16px;min-width:0}
+.portal .spec-editor legend {font-weight:700}

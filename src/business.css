@@ -1,0 +1,114 @@
+ .business-v3 {
+     margin: 24px 0;
+     padding: 20px;
+     border: 1px solid #dbe3ed;
+     border-radius: 12px;
+     background: #f7f9fc;
+     color: #14243a
+ }
+
+ .bv-tabs,
+ .bv-item {
+     display: flex;
+     gap: 10px;
+     flex-wrap: wrap;
+     align-items: end
+ }
+
+ .business-v3 button {
+     margin: 4px
+ }
+
+ .bv-active {
+     outline: 3px solid #7796b5
+ }
+
+ .bv-kpis {
+     display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+     gap: 12px;
+     margin: 20px 0
+ }
+
+ .bv-kpis div,
+ .business-v3 article {
+     background: white;
+     border: 1px solid #dbe3ed;
+     padding: 15px;
+     border-radius: 8px;
+     margin: 10px 0
+ }
+
+ .bv-kpis strong {
+     display: block;
+     font-size: 24px
+ }
+
+ .bv-bar {
+     display: grid;
+     grid-template-columns: 100px 1fr 45px;
+     gap: 10px;
+     align-items: center;
+     margin: 8px 0
+ }
+
+ .bv-bar progress {
+     width: 100%
+ }
+
+ .business-v3 label {
+     min-width: 120px
+ }
+
+ .business-v3 input,
+ .business-v3 select,
+ .business-v3 textarea {
+     max-width: 100%
+ }
+
+/* ==========================================
+   DELETE QUOTATION BUTTON
+========================================== */
+
+.business-v3 .bv-delete-quotation-btn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 6px;
+    padding: 10px 18px;
+    width: auto !important;
+    min-width: 80px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
+
+.business-v3 .bv-delete-quotation-btn:hover {
+    background: #b91c1c !important;
+}
+
+.business-v3 .bv-delete-quotation-btn:active {
+    transform: scale(0.97);
+}
+
+.business-v3 .bv-delete-quotation-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.business-v3 .bv-success-message {
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin: 12px 0;
+    font-weight: 600;
+}

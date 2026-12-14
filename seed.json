@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "hand-held-metal-detectors",
+    "name": "Hand Held Metal Detectors",
+    "category": "Metal Detection",
+    "short": "Portable metal detection systems designed for reliable security screening and checkpoint applications.",
+    "description": "Hand held metal detectors provide portable and convenient security screening for people, premises and controlled environments.",
+    "features": [
+      "Portable design",
+      "High detection sensitivity",
+      "Easy operation",
+      "Suitable for security checkpoints",
+      "Reliable field performance"
+    ],
+    "image": "/catalog/hand-held-metal-detector.png"
+  },
+  {
+    "slug": "door-frame-metal-detectors",
+    "name": "Door Frame Metal Detectors",
+    "category": "Metal Detection",
+    "short": "Walk-through security screening systems designed for entrances, checkpoints and controlled areas.",
+    "description": "Door frame metal detectors are designed to provide efficient walk-through screening at entrances and security checkpoints.",
+    "features": [
+      "Walk-through screening",
+      "Multiple detection zones",
+      "High detection capability",
+      "Suitable for high-traffic areas",
+      "Simple operation"
+    ],
+    "image": "/catalog/door-frame-metal-detector.png"
+  },
+  {
+    "slug": "deep-search-metal-detectors",
+    "name": "Deep Search Metal Detectors",
+    "category": "Security Equipment",
+    "short": "Detection equipment designed for applications requiring deeper inspection and search capabilities.",
+    "description": "Deep search metal detectors are designed for specialized security applications where detection beyond conventional surface-level screening is required.",
+    "features": [
+      "Deep-search capability",
+      "Specialized detection",
+      "Portable operation",
+      "Security-focused design",
+      "Field-ready construction"
+    ],
+    "image": "/catalog/deep-search-metal-detector.png"
+  },
+  {
+    "slug": "under-vehicle-search-mirrors",
+    "name": "Under Vehicle Search Mirrors",
+    "category": "Vehicle Security",
+    "short": "Vehicle inspection equipment designed to help security personnel inspect areas underneath vehicles.",
+    "description": "Under vehicle search mirrors provide security personnel with a practical method of visually inspecting areas underneath vehicles.",
+    "features": [
+      "Portable inspection",
+      "Wide viewing area",
+      "Easy handling",
+      "Vehicle security applications",
+      "Durable construction"
+    ],
+    "image": "/catalog/under-vehicle-search-mirror.png"
+  },
+  {
+    "slug": "letter-bomb-detectors",
+    "name": "Letter Bomb Detectors",
+    "category": "Security Equipment",
+    "short": "Specialized inspection equipment designed for security screening of suspicious letters and packages.",
+    "description": "Letter bomb detection equipment is designed to support security personnel when inspecting suspicious letters, parcels and packages.",
+    "features": [
+      "Specialized inspection",
+      "Security screening",
+      "Package inspection",
+      "Portable application",
+      "Practical field deployment"
+    ],
+    "image": "/catalog/letter-bomb-detector.png"
+  },
+  {
+    "slug": "security-inspection-systems",
+    "name": "Security Inspection Systems",
+    "category": "Security Solutions",
+    "short": "Integrated security inspection solutions for organizations requiring dependable detection and screening.",
+    "description": "Security inspection systems combine detection technologies and practical screening solutions for a variety of security environments.",
+    "features": [
+      "Integrated inspection",
+      "Security-focused design",
+      "Reliable operation",
+      "Multiple application areas",
+      "Professional deployment"
+    ],
+    "image": "/catalog/security-inspection-system.png"
+  }
+]

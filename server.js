@@ -13,6 +13,9 @@ const app = express();
 
 app.disable("x-powered-by");
 
+const dns = require("node:dns");
+dns.setDefaultResultOrder("ipv4first");
+
 // ==========================================
 // 1. ENVIRONMENT DIAGNOSTICS
 // ==========================================

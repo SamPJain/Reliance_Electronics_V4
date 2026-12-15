@@ -51,7 +51,7 @@ export default function Customer(){
  <h4>Order updates</h4>{data.events.filter(e=>e.order_id===o.id).map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString()} · {e.status} {e.note}</p>)}</article>)}</>}
  </>}</section>
 }
-export function CustomerManagement({token}){
+export function CustomerManagement({token,user}){
  const [data,D]=useState({customers:[],quotes:[],orders:[]}),[invite,I]=useState("");
  const w=useWork();
  const call=(p,m,b)=>request("/v4"+p,m,b,token);
@@ -63,7 +63,16 @@ export function CustomerManagement({token}){
  <h4>Invite customer</h4><form onSubmit={e=>{const v=fields(e);I("");w.run(async()=>{const r=await call("/customers","POST",v);I(r.token);await load()})}}>
  <label>Name<input name="name" required maxLength={150}/></label><label>Email<input name="email" type="email" required/></label><button disabled={w.busy}>Generate invitation</button></form>
  {invite&&<article><strong>Private invitation code (valid 24 hours)</strong><p>Verify the customer's identity and send this code privately to their confirmed email. They activate at /customer.</p><textarea readOnly value={invite}/><button onClick={()=>I("")}>Hide code</button></article>}
- <h4>Customers</h4>{data.customers.map(c=><p key={c.id}>{c.name} · {c.email} · {c.activated?"Activated":"Invited"}</p>)}
+ <h4>Customers</h4>
+ {w.notice&&<p role="status">{w.notice}</p>}
+ {!data.customers.length&&<p>No customers found.</p>}
+ {data.customers.map(c=><article key={c.id} className="cv-customer-row">
+ <p>#{c.id} · {c.name} · {c.email} · {c.activated?"Activated":"Invited"}</p>
+ {user?.role==="admin"&&<button type="button" className="cv-delete-customer" disabled={w.busy} onClick={()=>{
+ if(!window.confirm("Permanently delete "+c.name+"? Their login, invitation and reset tokens will be removed. Customers with linked quotations or orders cannot be deleted."))return;
+ w.run(async()=>{await call("/customers/"+c.id,"DELETE");I("");D(prev=>({...prev,customers:prev.customers.filter(x=>x.id!==c.id)}));w.N("Customer #"+c.id+" deleted successfully.");await load()});
+ }}>Delete customer</button>}
+ </article>)}
  <h4>Share quotations / create orders</h4>{data.quotes.map(q=>{const c=data.customers.find(c=>c.email===String(info(q.customer)?.email||"").trim().toLowerCase()&&c.active);return <article key={q.id}><strong>RE-{q.id} · {money(q.total)} · {q.status}</strong><p>{info(q.customer)?.email}</p>
  {!q.customer_id&&["Draft","Sent"].includes(q.status)&&<button disabled={w.busy||!c} onClick={()=>{if(window.confirm("Share this quotation with "+c.email+"?"))w.run(async()=>{await call("/quotes/"+q.id+"/share","POST",{customer_id:c.id});await load()})}}>Share with customer</button>}
  {q.customer_id&&<p>Shared with customer #{q.customer_id}</p>}

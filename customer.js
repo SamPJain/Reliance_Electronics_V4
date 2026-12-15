@@ -120,6 +120,28 @@ module.exports = (app,db,business) => {
   });
   res.json({token});
  }));
+ app.delete("/api/v4/customers/:id",...staff,wrap(async(req,res)=>{
+  if(req.user.role!=="admin")throw fail("Only administrators can delete customers",403);
+  const id=Number(req.params.id);
+  if(!/^[1-9][0-9]*$/.test(req.params.id)||!Number.isSafeInteger(id)||id>2147483647)throw fail("Invalid customer ID");
+  try{
+   await transaction(async c=>{
+    const [[customer]]=await c.execute("SELECT id FROM v4_customers WHERE id=? FOR UPDATE",[id]);
+    if(!customer)throw fail("Customer not found",404);
+    const [orders]=await c.execute("SELECT id FROM v4_orders WHERE customer_id=? LIMIT 1",[id]);
+    const [quotes]=await c.execute("SELECT quote_id FROM v4_customer_quotes WHERE customer_id=? LIMIT 1",[id]);
+    if(orders.length||quotes.length)throw fail("Cannot delete a customer with linked quotations or orders. Business history is protected.",409);
+    await c.execute("DELETE FROM v4_password_resets WHERE customer_id=?",[id]);
+    await c.execute("DELETE FROM v4_customer_sessions WHERE customer_id=?",[id]);
+    await c.execute("DELETE FROM v4_customers WHERE id=?",[id]);
+    await audit(c,req.user.id,"Deleted customer #"+id);
+   });
+  }catch(err){
+   if(err.code==="ER_ROW_IS_REFERENCED_2")throw fail("Customer has linked business records and cannot be deleted.",409);
+   throw err;
+  }
+  res.json({ok:true,id});
+ }));
  app.post("/api/v4/quotes/:id/share",...staff,wrap(async(req,res)=>{
   await transaction(async c=>{
    const [[q]]=await c.execute("SELECT id,customer,status FROM v3_quotes WHERE id=? AND deleted_at IS NULL FOR UPDATE",[req.params.id]);

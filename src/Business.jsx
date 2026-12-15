@@ -502,7 +502,7 @@ export default function Business({ token, user, api }) {
           ))}
         </>
       )}
-      {tab === "Customers & Orders" && manager && <CustomerManagement token={token} />}
+      {tab === "Customers & Orders" && manager && <CustomerManagement token={token} user={user} />}
       {tab === "Employees" && (
         <>
           <form

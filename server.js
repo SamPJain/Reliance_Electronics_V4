@@ -211,6 +211,7 @@ const commerce = require("./commerce")(app, db, business);
 const customerPortal = require("./customer")(app, db, business, commerce);
 const service = require("./service")(app, db, business, customerPortal);
 const fieldService = require("./technician")(app, db, business, customerPortal, service);
+const procurement = require("./procurement")(app, db, business);
 const auth = business.auth;
 
 // ==========================================
@@ -588,7 +589,7 @@ app.delete(
       await db.execute("DELETE FROM products WHERE id = ?", [req.params.id]);
     } catch (error) {
       if (error.code === "ER_ROW_IS_REFERENCED_2") {
-        throw Object.assign(new Error("Cannot delete a product with inventory or registered service equipment. Business history is protected."), { status: 409 });
+        throw Object.assign(new Error("Cannot delete a product linked to inventory, procurement or registered service equipment. Business history is protected."), { status: 409 });
       }
       throw error;
     }
@@ -1209,6 +1210,7 @@ async function start() {
       await commerce.init();
       await service.init();
       await fieldService.init();
+      await procurement.init();
     });
   } catch (error) {
     error.startupStep ||= "Business schema and permissions";

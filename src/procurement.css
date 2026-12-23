@@ -1,0 +1,36 @@
+.procurement-v53{min-width:0;overflow-wrap:anywhere}
+.procurement-v53 .proc-tabs,.procurement-v53 .proc-actions,.procurement-v53 .proc-filters,.procurement-v53 .proc-tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.procurement-v53 .proc-tabs{border-bottom:1px solid #dbe3ed;padding:8px 0 12px}
+.procurement-v53 .proc-secondary{background:#e8eff5;color:#17354c;border:1px solid #cfdae5}
+.procurement-v53 .proc-card{border:1px solid #dbe3ed;background:#fff;padding:16px;border-radius:10px;margin:12px 0;min-width:0}
+.procurement-v53 .proc-card .co-heading{margin:0 0 7px}
+.procurement-v53 .proc-card h4{margin-top:8px;color:#17354c}
+.procurement-v53 .proc-cards,.procurement-v53 .proc-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.procurement-v53 .proc-cards .proc-card{margin:0}
+.procurement-v53 fieldset{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}
+.procurement-v53 fieldset>button{justify-self:start}
+.procurement-v53 .proc-item-row{display:grid;grid-template-columns:minmax(120px,2fr) minmax(75px,.7fr) minmax(100px,1fr) minmax(80px,1fr) auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #e4eaf0}
+.procurement-v53 .proc-line-total{padding:8px 0;font-weight:600;font-size:.85rem;color:#284d62}
+.procurement-v53 .proc-total{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#eaf1f6;border-radius:7px}
+.procurement-v53 .proc-total strong{font-size:1.25rem}
+.procurement-v53 .proc-table{overflow:auto;background:white;border:1px solid #dbe3ed;border-radius:8px;margin:14px 0}
+.procurement-v53 table{width:100%;border-collapse:collapse;min-width:550px}
+.procurement-v53 td,.procurement-v53 th{padding:10px;border-bottom:1px solid #e1e7ee;text-align:left;vertical-align:top;font-size:.875rem}
+.procurement-v53 th{white-space:nowrap;background:#e8eff5}
+.procurement-v53 td small{display:block;color:#526578}
+.procurement-v53 .proc-tag{display:inline-block;border-radius:20px;padding:4px 9px;font-weight:600;font-size:.78rem;background:#e4edf5;color:#17354c;white-space:nowrap}
+.procurement-v53 .proc-good{background:#dcfce7;color:#166534}.procurement-v53 .proc-warning{background:#fef3c7;color:#854d0e}.procurement-v53 .proc-neutral{background:#f1f5f9;color:#475569}
+.procurement-v53 .proc-order-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.procurement-v53 .proc-order-summary>div{background:#f1f5f9;border-radius:6px;padding:10px}
+.procurement-v53 .proc-order-summary strong,.procurement-v53 .proc-order-summary small{display:block}
+.procurement-v53 .proc-order-summary small,.procurement-v53 .proc-muted{font-size:.85rem;color:#526578}
+.procurement-v53 .proc-empty{padding:12px;background:#fff;border:1px dashed #b5c3d0;border-radius:7px;color:#526578}
+.procurement-v53 .proc-filters input,.procurement-v53 .co-heading>input,.procurement-v53 .proc-filters select{width:auto;flex:1;min-width:130px}
+.procurement-v53 .proc-chart-row{display:grid;grid-template-columns:130px 1fr 25px;gap:8px;align-items:center;margin:9px 0;font-size:.85rem}
+.procurement-v53 progress{width:100%;accent-color:#123b55}
+.procurement-v53 details{padding:8px 0;border-top:1px solid #dbe3ed;margin-top:10px}
+.procurement-v53 summary{cursor:pointer;font-weight:600;color:#123b55}
+.procurement-v53 .proc-receive{border-top:2px solid #b7ccda;padding:10px 0;margin-top:10px}
+.procurement-v53 .proc-receipt-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;flex-wrap:wrap}
+.procurement-v53 .proc-preserve{white-space:pre-wrap}
+@media(max-width:750px){.procurement-v53 .proc-cards,.procurement-v53 .proc-form-grid,.procurement-v53 .proc-order-summary{grid-template-columns:1fr}.procurement-v53 .proc-item-row{grid-template-columns:repeat(2,minmax(0,1fr))}.procurement-v53 .proc-item-row label:first-child{grid-column:1/-1}.procurement-v53 .proc-line-total{text-align:left}.procurement-v53 .proc-card{padding:12px}}

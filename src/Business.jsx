@@ -1,5 +1,6 @@
 import { InventoryManagement, InvoiceManagement } from "./Commerce";
 import { CustomerManagement } from "./Customer";
+import { ServiceManagement } from "./Service";
 import React, { useState, useEffect } from "react";
 import "./business.css";
 const stages = ["New", "Contacted", "Qualified", "Quoted", "Won", "Lost"];
@@ -125,7 +126,7 @@ export default function Business({ token, user, api }) {
         {[
           "Analytics",
           ...(staff ? ["CRM", "Quotations"] : []),
-          ...(manager ? ["Customers & Orders", "Inventory", "Invoices"] : []),
+          ...(manager ? ["Customers & Orders", "Inventory", "Invoices", "Service"] : []),
           ...(admin ? ["Employees", "Backups", "Audit"] : []),
         ].map((x) => (
           <button
@@ -521,6 +522,7 @@ export default function Business({ token, user, api }) {
       {tab === "Customers & Orders" && manager && <CustomerManagement token={token} user={user} />}
       {tab === "Inventory" && manager && <InventoryManagement token={token} api={api}/>}
       {tab === "Invoices" && manager && <InvoiceManagement token={token} api={api}/>}
+      {tab === "Service" && manager && <ServiceManagement token={token}/>}
       {tab === "Employees" && (
         <>
           <form

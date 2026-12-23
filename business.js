@@ -45,6 +45,7 @@ const tables = [
   "v4_customers", "v4_customer_quotes", "v4_orders", "v4_order_events",
   "reliance_catalog_migrations",
   ...require("./commerce").backupTables,
+  ...require("./service").backupTables,
 ];
 const json = (v) => (typeof v === "string" ? JSON.parse(v) : v);
 function pdf(q) {

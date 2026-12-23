@@ -72,6 +72,8 @@ const optionalVariables = [
   "BACKUP_ENABLED",
   "BACKUP_DIR",
   "BACKUP_RETENTION_DAYS",
+  "SERVICE_NOTIFICATIONS_ENABLED",
+  "SERVICE_REMINDER_DAYS",
 ];
 
 optionalVariables.forEach((key) => {
@@ -207,6 +209,7 @@ const business = require("./business")(app, db, secret);
 
 const commerce = require("./commerce")(app, db, business);
 const customerPortal = require("./customer")(app, db, business, commerce);
+const service = require("./service")(app, db, business, customerPortal);
 const auth = business.auth;
 
 // ==========================================
@@ -584,7 +587,7 @@ app.delete(
       await db.execute("DELETE FROM products WHERE id = ?", [req.params.id]);
     } catch (error) {
       if (error.code === "ER_ROW_IS_REFERENCED_2") {
-        throw Object.assign(new Error("Cannot delete a product with inventory records. Stock history is protected."), { status: 409 });
+        throw Object.assign(new Error("Cannot delete a product with inventory or registered service equipment. Business history is protected."), { status: 409 });
       }
       throw error;
     }
@@ -1203,6 +1206,7 @@ async function start() {
         throw error;
       }
       await commerce.init();
+      await service.init();
     });
   } catch (error) {
     error.startupStep ||= "Business schema and permissions";
@@ -1245,6 +1249,7 @@ async function start() {
       console.log("Server port:", port);
 
       console.log("Database: CONNECTED");
+      service.start();
 
       console.log("Admin configuration: READY");
 
@@ -1309,6 +1314,7 @@ async function shutdown(signal) {
     }
 
     business.stop();
+    await service.stop();
 
     await db.end();
 

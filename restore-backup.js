@@ -1,6 +1,6 @@
 require("dotenv").config();
 const fs=require("fs/promises"),mysql=require("mysql2/promise");
-const tables=["products","enquiries","v3_users","v3_leads","v3_activities","v3_quotes","v3_audit","v3_backups","v4_customers","v4_customer_quotes","v4_orders","v4_order_events","reliance_catalog_migrations",...require("./commerce").backupTables];
+const tables=["products","enquiries","v3_users","v3_leads","v3_activities","v3_quotes","v3_audit","v3_backups","v4_customers","v4_customer_quotes","v4_orders","v4_order_events","reliance_catalog_migrations",...require("./commerce").backupTables,...require("./service").backupTables];
 async function main(){
  if(process.env.RESTORE_CONFIRM!=="EMPTY_STAGING_ONLY"||!process.argv[2])throw Error("Set RESTORE_CONFIRM=EMPTY_STAGING_ONLY and supply backup filename");
  const data=JSON.parse(await fs.readFile(process.argv[2],"utf8"));

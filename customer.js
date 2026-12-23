@@ -181,5 +181,5 @@ module.exports = (app,db,business,commerce) => {
    await audit(c,req.user.id,"Updated order RE-ORD-"+o.id);
   });res.json({ok:true});
  }));
- return {async init(){for(const sql of schema)await db.query(sql);}};
+ return {auth,async init(){for(const sql of schema)await db.query(sql);}};
 };

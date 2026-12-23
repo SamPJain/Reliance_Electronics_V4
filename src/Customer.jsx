@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from "react";
 import "./customer.css";
+import { CustomerService } from "./Service";
 const stages=["Confirmed","Payment received","Processing","Dispatched","Delivered","Installation completed"];
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)/100);
 const items=v=>{try{return (typeof v==="string"?JSON.parse(v):v||[]).map(i=>`${i.name} × ${i.qty}`).join(", ")}catch{return ""}};
@@ -49,7 +50,7 @@ export default function Customer(){
  {data.orders.map(o=><article key={o.id}><h3>RE-ORD-{o.id}</h3><p>{items(o.items)} · {money(o.total)}</p><p>Current status: <strong>{o.status}</strong></p>{o.tracking&&<p>Tracking reference: {o.tracking}</p>}
  {o.invoice_id&&<button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/invoices/"+o.invoice_id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Invoice download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-INV-"+String(o.invoice_id).padStart(6,"0")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download invoice</button>}
  <ol className="cv-timeline">{stages.map((s,i)=><li key={s} className={i<=stages.indexOf(o.status)?"cv-done":""}>{s}{s===o.status?" (current)":""}</li>)}</ol>
- <h4>Order updates</h4>{data.events.filter(e=>e.order_id===o.id).map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString()} · {e.status} {e.note}</p>)}</article>)}</>}
+ <h4>Order updates</h4>{data.events.filter(e=>e.order_id===o.id).map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString()} · {e.status} {e.note}</p>)}</article>)}<CustomerService token={token}/></>}
  </>}</section>
 }
 export function CustomerManagement({token,user}){

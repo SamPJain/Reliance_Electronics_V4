@@ -1,0 +1,135 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { applyCatalogMigration, mergeSpecifications } = require("../catalog-migration");
+const seed = require("../seed.json");
+const { fields } = require("../specifications.json");
+const modelItems = seed.filter(p => p.specifications?.model);
+const portableSlug = "portable-door-frame-metal-detector-sm-2512";
+
+function mockDb(initial, failUpdate = false) {
+  const state = { rows: structuredClone(initial), markers: [], nextId: 100 };
+  let tx;
+  return {
+    state,
+    async getConnection() {
+      return {
+        async beginTransaction() { tx = structuredClone(state); },
+        async execute(sql, params) {
+          if (sql.startsWith("INSERT IGNORE INTO reliance_catalog_migrations")) {
+            if (tx.markers.includes(params[0])) return [{ affectedRows: 0 }];
+            tx.markers.push(params[0]);
+            return [{ affectedRows: 1 }];
+          }
+          if (sql.startsWith("SELECT id, specifications")) {
+            return [tx.rows.filter(p => p.slug === params[0])];
+          }
+          if (sql.startsWith("UPDATE products")) {
+            if (failUpdate) throw new Error("simulated update failure");
+            const row = tx.rows.find(p => p.id === params[1]);
+            row.specifications = JSON.parse(params[0]);
+            return [{ affectedRows: 1 }];
+          }
+          if (sql.startsWith("INSERT INTO products")) {
+            const [slug, name, category, short, description, features, image, specs] = params;
+            tx.rows.push({ id: tx.nextId++, slug, name, category, short, description,
+              features: JSON.parse(features), image, specifications: JSON.parse(specs) });
+            return [{ affectedRows: 1 }];
+          }
+          throw new Error("Unexpected SQL: " + sql);
+        },
+        async commit() { Object.assign(state, tx); tx = undefined; },
+        async rollback() { tx = undefined; },
+        release() {},
+      };
+    },
+  };
+}
+function serialize(p) {
+  return [p.slug, p.name, p.category, p.short, p.description, JSON.stringify(p.features),
+    p.image, JSON.stringify(p.specifications)];
+}
+function previousProducts() {
+  return seed.filter(p => p.slug !== portableSlug).map((p, i) => ({
+    id: i+1, slug: p.slug, name: p.name,
+    specifications: p.slug === "hand-held-metal-detectors" ?
+      JSON.stringify({ weight_kg: "wrong", warranty_months: "12" }) : null,
+    description: "Existing description",
+  }));
+}
+
+test("all imported model values have valid editable field keys and string values", () => {
+  assert.equal(fields.length, 47);
+  assert.equal(new Set(fields.map(f => f.key)).size, fields.length);
+  assert.equal(modelItems.length, 4);
+  assert.equal(modelItems.reduce((n,p) => n + Object.keys(p.specifications).length,0),107);
+  for (const p of modelItems) {
+    for (const [k,v] of Object.entries(p.specifications)) {
+      assert.ok(fields.some(f => f.key === k), k);
+      assert.equal(typeof v, "string");
+      assert.ok(v.length > 0 && v.length <= 300);
+      assert.notEqual(v, "Not specified");
+      assert.notEqual(v, "PDF not supplied");
+    }
+  }
+  assert.equal(seed.find(p => p.slug === "door-frame-metal-detectors").specifications.model, "RE-MP-VIII+");
+  assert.equal(seed.find(p => p.slug === portableSlug).specifications.model, "SM-2512");
+  assert.equal(seed.find(p => p.slug === "door-frame-metal-detectors").specifications.floor_space, undefined);
+});
+
+test("updates three original products in place and creates only the portable model", async () => {
+  const db = mockDb(previousProducts());
+  const result = await applyCatalogMigration(db, serialize);
+  assert.deepEqual(result, { updated: 3, added: 1, missing: [] });
+  assert.equal(db.state.rows.length,7);
+  const hand = db.state.rows.find(p => p.slug === "hand-held-metal-detectors");
+  assert.equal(hand.id,1);
+  assert.equal(hand.name,"Hand Held Metal Detectors");
+  assert.equal(hand.description,"Existing description");
+  assert.equal(hand.specifications.weight_kg,"0.35 (approx.)");
+  assert.equal(hand.specifications.warranty_months,"12");
+  assert.equal(db.state.rows.find(p => p.slug === "letter-bomb-detectors").specifications,null);
+  assert.equal(db.state.rows.find(p => p.slug === portableSlug).specifications.model,"SM-2512");
+  hand.specifications.weight_kg = "updated later by admin";
+  const again = await applyCatalogMigration(db, serialize);
+  assert.equal(again.alreadyApplied,true);
+  assert.equal(hand.specifications.weight_kg,"updated later by admin");
+  assert.equal(db.state.rows.length,7);
+});
+
+test("fresh seeded database applies without duplicate products", async () => {
+  const db = mockDb(seed.map((p,i)=>({...p,id:i+1})));
+  const result = await applyCatalogMigration(db, serialize);
+  assert.deepEqual(result,{updated:4,added:0,missing:[]});
+  assert.equal(db.state.rows.length,7);
+});
+
+test("empty database defers migration, leaving marker table empty", async () => {
+  const db = mockDb([]);
+  const result = await applyCatalogMigration(db, serialize);
+  assert.equal(result.deferred,true);
+  assert.equal(db.state.markers.length,0);
+  assert.equal(db.state.rows.length,0);
+});
+
+test("rolls back marker and specifications on failure", async () => {
+  const db = mockDb(previousProducts(),true);
+  const before = structuredClone(db.state);
+  await assert.rejects(applyCatalogMigration(db,serialize), /simulated update failure/);
+  assert.deepEqual(db.state,before);
+});
+
+test("does not recreate deleted original products", async () => {
+  const db = mockDb(previousProducts().filter(p=>p.slug!=="door-frame-metal-detectors"));
+  const result = await applyCatalogMigration(db,serialize);
+  assert.equal(result.updated,2);
+  assert.equal(result.added,0);
+  assert.ok(result.missing.includes("door-frame-metal-detectors"));
+  assert.ok(!db.state.rows.some(p=>p.slug===portableSlug));
+});
+
+test("accepts both driver JSON representations and retains unspecified keys", () => {
+  assert.deepEqual(mergeSpecifications('{"warranty_months":"12","model":"old"}',{model:"RE-2010"}),
+    {warranty_months:"12",model:"RE-2010"});
+  assert.deepEqual(mergeSpecifications({height_mm:"old"},{height_mm:"2000"}),{height_mm:"2000"});
+  assert.throws(()=>mergeSpecifications("[]",{model:"new"}));
+});

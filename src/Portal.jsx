@@ -41,6 +41,7 @@ export const submitEnquiry = (b) => api("/contact", "POST", b);
 ========================================================= */
 
 export function PortalProvider({ children }) {
+  const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
   const [cart, setCart] = useState({});
@@ -52,6 +53,8 @@ export function PortalProvider({ children }) {
       setError("");
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -62,7 +65,7 @@ export function PortalProvider({ children }) {
   return (
     <Context.Provider
       value={{
-        products,
+        products, loading, error,
         refresh,
         cart,
         setCart,

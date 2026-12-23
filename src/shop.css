@@ -1,0 +1,29 @@
+.re-shop{background:#f4f6f6;color:#07111f;padding-bottom:90px}
+.shop-head{background:linear-gradient(115deg,#07111f,#15344e);color:white;padding:52px 0 68px}
+.re-shop small{text-transform:uppercase;font-size:11px;font-weight:750;letter-spacing:.13em;color:#395b78}
+.shop-head small,.shop-head em{color:var(--lime)}
+.shop-head h1{font-size:clamp(36px,5vw,72px);letter-spacing:-.05em;line-height:1.1;margin:14px 0}
+.shop-head p{color:#d4dfec;max-width:580px;line-height:1.6}
+.shop-tools,.shop-grid article{background:white;padding:18px;border-radius:18px;border:1px solid #dce3e0}
+.shop-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:-32px;position:relative}
+.re-shop :is(input:not([type=checkbox]),select,button){min-width:0;border:1px solid #ccd6df;background:white;color:inherit;padding:12px;border-radius:10px;font:inherit}
+.shop-bar,.shop-meta,.shop-grid form{display:flex;align-items:center;gap:12px}
+.shop-bar{padding:20px 0;flex-wrap:wrap;font-size:14px}
+.shop-bar span{margin-right:auto}
+.shop-bar a,.shop-grid form button{background:var(--ink);color:white;font-weight:700;border-radius:10px;padding:13px 16px}
+.shop-bar a:last-child{background:var(--lime);color:var(--ink)}
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.shop-grid article{display:flex;flex-direction:column;overflow:hidden}
+.shop-photo{display:grid;place-items:center;background:#edf2f6;aspect-ratio:1.55;position:relative;margin:-18px -18px 20px;overflow:hidden}
+.shop-photo img{position:absolute;width:100%;height:100%;object-fit:cover}
+.shop-photo strong{position:absolute;bottom:12px;left:14px;color:white;background:#07111fea;padding:6px 10px;border-radius:6px;font-size:13px}
+.shop-grid h2{font-size:23px;letter-spacing:-.035em;margin:8px 0;line-height:1.2}
+.shop-detail:hover h2,.shop-grid h2 span{color:#235fbe}
+.shop-grid p{font-size:14px;line-height:1.6;color:#536478;margin:0 0 20px;flex:1}
+.shop-meta{border-top:1px solid var(--line);padding:16px 0;justify-content:space-between;font-size:13px}
+.shop-meta input{accent-color:#15344e;vertical-align:middle}
+.shop-grid form input{width:85px}
+.shop-grid form button{flex:1}
+.shop-grid form button:hover{background:#184169}
+@media(max-width:980px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.shop-tools,.shop-grid{grid-template-columns:minmax(0,1fr)}.shop-bar{gap:8px}.shop-bar span{width:100%}.shop-bar a{padding:12px}.shop-head{padding-top:34px}}

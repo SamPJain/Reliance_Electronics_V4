@@ -1,3 +1,4 @@
+import { warehouseOptions, invoiceRows } from "./availability.mjs";
 import React, { useEffect, useState } from "react";
 import "./commerce.css";
 const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)/100);
@@ -31,10 +32,8 @@ function ReserveOrder({order,warehouses,products,stocks,busy,onReserve,onRelease
   const productById=id=>products.find(p=>String(p.id)===String(id));
   const location=warehouses.find(w=>String(w.id)===String(order.warehouse_id));
   const rows=mappings.reduce((map,id,i)=>{if(id)map.set(String(id),(map.get(String(id))||0)+Number(items[i].qty));return map},new Map());
-  const shortages=warehouse&&[...rows].some(([id,qty])=>{
-    const stock=stocks.find(s=>String(s.product_id)===id&&String(s.warehouse_id)===warehouse);
-    return !stock||available(stock)<qty;
-  });
+  const options=warehouseOptions(warehouses,stocks,rows);
+  const shortages=warehouse && options.find(w=>String(w.id)===warehouse)?.missing !== 0;
   return <article className="co-order">
     <div className="co-heading"><h4>RE-ORD-{order.id} · {order.customer}</h4><span className={"co-tag "+(order.allocation_status==="Reserved"?"co-good":"")}>{order.allocation_status||"Not reserved"}</span></div>
     <p>{order.status}</p>
@@ -43,7 +42,8 @@ function ReserveOrder({order,warehouses,products,stocks,busy,onReserve,onRelease
       <ul>{json(order.lines).map(l=><li key={l.product_id}>{productById(l.product_id)?.name||"Product #"+l.product_id} × {l.qty}</li>)}</ul>
       <button className="co-secondary" disabled={busy} type="button" onClick={()=>{if(window.confirm("Release the reserved stock for this order?"))onRelease(order.id)}}>Release reservation</button>
     </>:<form onSubmit={e=>{e.preventDefault();onReserve(order.id,{warehouse_id:warehouse,mappings:mappings.map(v=>v||null)})}}>
-      <label>Warehouse<select required value={warehouse} onChange={e=>W(e.target.value)}><option value="">Select warehouse</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+      {rows.size>0 && <p role="status">{options.filter(w=>w.missing===0).length} of {options.length} warehouses can supply all mapped items.</p>}
+      <label>Warehouse<select required value={warehouse} onChange={e=>W(e.target.value)}><option value="">Select warehouse</option>{options.map(w=><option key={w.id} value={w.id}>{w.name}{w.missing===null?"":w.missing===0?" · In stock":" · Short by "+w.missing+" units"}</option>)}</select></label>
       {items.map((item,i)=><div className="co-line" key={i}>
         <p><strong>{item.name}</strong> × {item.qty}</p>
         <label>{item.product_id?"Linked catalogue product":"Map legacy/custom line to stock"}
@@ -113,6 +113,8 @@ export function InventoryManagement({token,api}){
 export function InvoiceManagement({token,api}){
   const w=useCommerce(token,api,"/invoices",[]);
   const [q,Q]=useState(""),[filter,F]=useState("all");
+  const [allocation,setAllocation]=useState("all");
+  const visible=invoiceRows(w.data,q,filter,allocation);
   const invoices=w.data.filter(r=>r.invoice_id);
   const download=async id=>{
     const r=await fetch("/api/v5/invoices/"+id+"/pdf",{headers:{Authorization:"Bearer "+token}});
@@ -125,10 +127,18 @@ export function InvoiceManagement({token,api}){
     <Messages {...w}/>
     <div className="co-kpis"><div><small>Invoices generated</small><strong>{invoices.length}</strong></div><div><small>Order value invoiced</small><strong>{money(invoices.reduce((n,r)=>n+Number(r.total),0))}</strong></div><div><small>Orders without invoices</small><strong>{w.data.length-invoices.length}</strong></div></div>
     <p>Commercial invoice records use accepted quotation totals. Verify billing and tax details before statutory use.</p>
-    <div className="co-filters"><input value={q} onChange={e=>Q(e.target.value)} placeholder="Search order, invoice or customer" aria-label="Search invoices"/><select value={filter} onChange={e=>F(e.target.value)} aria-label="Filter invoices"><option value="all">All orders</option><option value="issued">Invoiced</option><option value="pending">Not invoiced</option></select></div>
-    {w.data.filter(r=>(filter==="all"||(filter==="issued"?Boolean(r.invoice_id):!r.invoice_id))&&[r.customer,r.email,"RE-ORD-"+r.order_id,r.invoice_id?number(r.invoice_id):""].join(" ").toLowerCase().includes(q.toLowerCase())).map(r=><article key={r.order_id}>
+    <div className="co-filters"><input value={q} onChange={e=>Q(e.target.value)} placeholder="Order, invoice, customer or warehouse" aria-label="Search invoices"/><select value={filter} onChange={e=>F(e.target.value)} aria-label="Filter invoices"><option value="all">All orders</option><option value="issued">Invoiced</option><option value="pending">Not invoiced</option></select>
+      <select aria-label="Stock reservation status" value={allocation} onChange={e=>setAllocation(e.target.value)}>
+        <option value="all">All stock statuses</option>
+        <option value="None">No allocation record</option>
+        <option>Reserved</option><option>Released</option><option>Dispatched</option>
+      </select>
+    </div>
+    {w.data.length>0 && <p role="status">{visible.length} matching orders · {money(visible.reduce((sum,r)=>sum+Number(r.total),0))} total order value</p>}
+    {visible.map(r=><article key={r.order_id}>
       <div className="co-heading"><h4>{r.invoice_id?number(r.invoice_id):"RE-ORD-"+r.order_id}</h4><span className={"co-tag "+(r.invoice_id?"co-good":"co-warning")}>{r.invoice_id?"Generated":"Not invoiced"}</span></div>
       <p>{r.customer} · {r.email}</p><p>RE-ORD-{r.order_id} · {r.status} · <strong>{money(r.total)}</strong>{r.issued_date?" · "+date(r.issued_date):""}</p>
+      <p>Stock: {r.allocation_status || "No allocation record"}{r.warehouse && " · "+r.warehouse}</p>
       {r.invoice_id?<><button disabled={w.busy} onClick={()=>w.run(()=>download(r.invoice_id))}>Download PDF</button><button className="co-secondary" disabled={w.busy} onClick={()=>{if(window.confirm("Email invoice to the customer?"))w.run(()=>w.call("/invoices/"+r.invoice_id+"/email","POST",{}),"Invoice email sent")}}>Email PDF</button></>:<form onSubmit={e=>{const billing=fields(e);if(window.confirm("Generate an invoice record for this existing order?"))w.run(async()=>{await w.call("/invoices","POST",{order_id:r.order_id,billing});await w.load()},"Invoice generated")}}>
         <label>Billing address (optional)<textarea name="address" maxLength={500}/></label><label>Customer GSTIN (optional)<input name="gstin" maxLength={30}/></label><button disabled={w.busy}>Generate invoice</button>
       </form>}

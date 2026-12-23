@@ -1,3 +1,4 @@
+import Shop from "./Shop";
 import Customer from "./Customer";
 import Technician from "./FieldService";
 import specificationConfig from "../specifications.json";
@@ -190,6 +191,7 @@ function Layout({ children }) {
               Products
             </NavLink>
 
+            <NavLink to="/shop" onClick={closeMenu}>Shop</NavLink>
             <NavLink to="/contact" onClick={closeMenu}>
               Contact
             </NavLink>
@@ -240,6 +242,7 @@ function Layout({ children }) {
             <Link to="/about">About</Link>
 
             <Link to="/products">Products</Link>
+            <Link to="/shop">Shop</Link>
 
             <Link to="/contact">Contact</Link>
 
@@ -1061,46 +1064,13 @@ function Contact() {
 function Legacy() {
   return (
     <PageShell
-      eyebrow="Legacy content"
-      title={
-        <>
-          Existing content, <em>cleanly preserved.</em>
-        </>
-      }
-      intro="The current site also exposes legacy WordPress-style shop and blog/category content. It is retained here so discovered page content is not silently discarded."
+      eyebrow="Reliance Electronics"
+      title="Article archive"
+      intro="Browse previous posts or visit the shop for equipment and quotations."
     >
       <section className="section">
-        <div className="container legacy-grid">
-          {/* SHOP */}
-          <div className="legacy-panel">
-            <div className="eyebrow dark">
-              <span></span>
-              Existing shop data
-            </div>
-
-            <h2>Shop</h2>
-
-            <p>
-              The current shop page reports two entries named "Fresh Red
-              Watermelon" and "Fresh Yellow Malta". These appear inconsistent
-              with the company's security-equipment catalog, so they are
-              preserved as legacy data rather than presented as Reliance
-              products.
-            </p>
-
-            <div className="legacy-row">
-              <b>Fresh Red Watermelon</b>
-
-              <span>$120.00</span>
-            </div>
-
-            <div className="legacy-row">
-              <b>Fresh Yellow Malta</b>
-
-              <span>$20.00</span>
-            </div>
-          </div>
-
+        <div className="container">
+          <Link className="text-link" to="/shop">Shop security equipment →</Link>
           {/* POSTS */}
           <div className="legacy-panel">
             <div className="eyebrow dark">
@@ -1174,7 +1144,7 @@ function App() {
 
           <Route path="/contact" element={<Contact />} />
 
-          <Route path="/shop" element={<Legacy />} />
+          <Route path="/shop" element={<Shop />} />
 
           <Route path="/category/uncategorized" element={<Legacy />} />
 

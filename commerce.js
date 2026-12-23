@@ -225,8 +225,10 @@ function mountCommerce(app,db,business){
   }));
   app.get("/api/v5/invoices",...staff,wrap(async(req,res)=>{
     const rows=await query(`SELECT o.id order_id,o.status,c.name customer,c.email,q.total,i.id invoice_id,
-      i.snapshot,DATE_FORMAT(i.created_at,'%Y-%m-%d') issued_date
+      a.status allocation_status,w.name warehouse,i.snapshot,DATE_FORMAT(i.created_at,'%Y-%m-%d') issued_date
       FROM v4_orders o JOIN v3_quotes q ON q.id=o.quote_id JOIN v4_customers c ON c.id=o.customer_id
+      LEFT JOIN v5_order_allocations a ON a.order_id=o.id
+      LEFT JOIN v5_warehouses w ON w.id=a.warehouse_id
       LEFT JOIN v5_invoices i ON i.order_id=o.id ORDER BY o.id DESC`);
     res.json(rows.map(({snapshot,...row})=>{
       if(!snapshot)return row;

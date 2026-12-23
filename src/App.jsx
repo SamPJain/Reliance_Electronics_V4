@@ -1,4 +1,5 @@
 import Customer from "./Customer";
+import Technician from "./FieldService";
 import specificationConfig from "../specifications.json";
 import React, { useState } from "react";
 import emailjs from "@emailjs/browser";
@@ -241,6 +242,8 @@ function Layout({ children }) {
             <Link to="/products">Products</Link>
 
             <Link to="/contact">Contact</Link>
+
+            <Link to="/technician">Technician portal</Link>
           </div>
 
           {/* CONTACT */}
@@ -1159,6 +1162,7 @@ function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/customer" element={<Customer />} />
+          <Route path="/technician" element={<Technician />} />
 
           <Route path="/" element={<Home />} />
 

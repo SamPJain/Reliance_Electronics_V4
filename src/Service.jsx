@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./service.css";
+import { TechnicianAccess, ServiceReports } from "./FieldService";
 
 const statuses = ["Open", "Assigned", "In progress", "Resolved", "Closed"];
 const transitions = {
@@ -249,13 +250,15 @@ function Notifications({w}) {
 export function ServiceManagement({token}) {
   const w=useService(token,"/v51/manage"),[tab,setTab]=useState("Overview");
   return <section className="service-v51"><Header title="After-sales service" sub="Manage installed equipment, coverage and field service." w={w}/>
-    {w.loaded&&<><Tabs tabs={["Overview","Equipment & warranty","AMC","Tickets","Maintenance","Technicians","Notifications"]} tab={tab} onChange={setTab}/>
+    {w.loaded&&<><Tabs tabs={["Overview","Equipment & warranty","AMC","Tickets","Maintenance","Technicians","Technician access","Service reports","Notifications"]} tab={tab} onChange={setTab}/>
       {tab==="Overview"&&<Overview w={w}/>}
       {tab==="Equipment & warranty"&&<><AssetForm w={w}/><EquipmentList w={w} manager/></>}
       {tab==="AMC"&&<><ContractForm w={w}/><ContractList w={w} manager/></>}
       {tab==="Tickets"&&<Tickets w={w} manager/>}
       {tab==="Maintenance"&&<><MaintenanceForm w={w}/><MaintenanceList w={w} manager/></>}
       {tab==="Technicians"&&<Technicians w={w}/>}
+      {tab==="Technician access"&&<TechnicianAccess token={token}/>}
+      {tab==="Service reports"&&<ServiceReports token={token} scope="admin"/>}
       {tab==="Notifications"&&<Notifications w={w}/>}
     </>}
   </section>;
@@ -264,11 +267,12 @@ export function CustomerService({token}) {
   const w=useService(token,"/customer/service"),[tab,setTab]=useState("My equipment");
   return <section className="service-v51 svc-customer"><Header title="My service & support" sub="Manage support requests and view your equipment coverage." w={w}/>
     {w.loaded&&<><Kpis items={[["Registered equipment",w.data.assets.length],["Open tickets",w.data.tickets.filter(ongoing).length],["Scheduled maintenance",w.data.maintenance.filter(m=>m.service_status==="Scheduled").length]]}/>
-      <Tabs tabs={["My equipment","My AMC","Service tickets","Maintenance history"]} tab={tab} onChange={setTab}/>
+      <Tabs tabs={["My equipment","My AMC","Service tickets","Maintenance history","Service reports"]} tab={tab} onChange={setTab}/>
       {tab==="My equipment"&&<EquipmentList w={w}/>}
       {tab==="My AMC"&&<ContractList w={w}/>}
       {tab==="Service tickets"&&<Tickets w={w}/>}
       {tab==="Maintenance history"&&<MaintenanceList w={w}/>}
+      {tab==="Service reports"&&<ServiceReports token={token} scope="customer"/>}
     </>}
   </section>;
 }

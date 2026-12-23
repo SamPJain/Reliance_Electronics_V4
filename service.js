@@ -156,9 +156,9 @@ function mount(app, db, business, customerPortal, mail = emailService) {
   const enqueue = (q, customerId, key, kind, sourceId, subject, message) => q(
     "INSERT INTO v51_notifications(customer_id,event_key,source_kind,source_id,subject_line,message_text) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE event_key=event_key",
     [customerId,key,kind,sourceId,subject,message]);
-  const notifyTicket = (q,customerId,ticketId,eventId,status) => enqueue(q,customerId,"ticket:"+eventId,"ticket",ticketId,
+  const notifyTicket = (q,customerId,ticketId,eventId,status,reportId=null) => enqueue(q,customerId,"ticket:"+eventId,"ticket",ticketId,
     "Reliance Electronics - Service ticket "+ticketNumber(ticketId),
-    "Your service ticket "+ticketNumber(ticketId)+" is now "+status+". Sign in to the customer portal to view the details and history.");
+    "Your service ticket "+ticketNumber(ticketId)+" is now "+status+"."+(reportId?" Service report RE-SR-"+pad(reportId)+" is available.":"")+" Sign in to the customer portal to view the details and history.");
 
   // Same read model for managers and customers, with mandatory ownership filters
   // on every customer-facing query. No technician contact data or queue exposed.
@@ -273,6 +273,7 @@ function mount(app, db, business, customerPortal, mail = emailService) {
     await tx(async q=>{
       found((await q("SELECT id FROM v51_technicians WHERE id=? FOR UPDATE",[techId]))[0],"Technician");
       await q("UPDATE v51_technicians SET is_active=? WHERE id=?",[active?1:0,techId]);
+      if(!active)await q("DELETE FROM v52_technician_sessions WHERE technician_id=?",[techId]);
       await audit(q,req.user.id,(active?"Enabled":"Disabled")+" service technician #"+techId);
     });res.json({ok:true});
   }));
@@ -375,7 +376,7 @@ function mount(app, db, business, customerPortal, mail = emailService) {
   }
 
   async function validReminder(job) {
-    if(job.source_kind==="ticket")return true;
+    if(["ticket","visit-complete"].includes(job.source_kind))return true;
     const definitions={
       warranty:"SELECT id FROM v51_assets WHERE id=? AND customer_id=? AND warranty_end=? AND warranty_end>=CURRENT_DATE",
       amc:"SELECT r.id FROM v51_amc r JOIN v51_assets a ON a.id=r.asset_id WHERE r.id=? AND a.customer_id=? AND r.coverage_end=? AND r.coverage_end>=CURRENT_DATE AND r.is_cancelled=0",
@@ -437,7 +438,9 @@ function mount(app, db, business, customerPortal, mail = emailService) {
       timer=setInterval(tick,60000);timer.unref();void tick();
     },
     async stop(){stopped=true;clearInterval(timer);timer=null;if(running)await running;},
-    tick
+    tick,
+    notifyTicket,
+    enqueue
   };
 }
 

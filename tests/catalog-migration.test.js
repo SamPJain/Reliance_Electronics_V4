@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { applyCatalogMigration, mergeSpecifications } = require("../catalog-migration");
+const { applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications } = require("../catalog-migration");
 const seed = require("../seed.json");
 const { fields } = require("../specifications.json");
 const modelItems = seed.filter(p => p.specifications?.model);
@@ -61,7 +61,7 @@ test("all imported model values have valid editable field keys and string values
   assert.equal(fields.length, 47);
   assert.equal(new Set(fields.map(f => f.key)).size, fields.length);
   assert.equal(modelItems.length, 4);
-  assert.equal(modelItems.reduce((n,p) => n + Object.keys(p.specifications).length,0),107);
+  assert.equal(modelItems.reduce((n,p) => n + Object.keys(p.specifications).length,0),110);
   for (const p of modelItems) {
     for (const [k,v] of Object.entries(p.specifications)) {
       assert.ok(fields.some(f => f.key === k), k);
@@ -132,4 +132,42 @@ test("accepts both driver JSON representations and retains unspecified keys", ()
     {warranty_months:"12",model:"RE-2010"});
   assert.deepEqual(mergeSpecifications({height_mm:"old"},{height_mm:"2000"}),{height_mm:"2000"});
   assert.throws(()=>mergeSpecifications("[]",{model:"new"}));
+});
+
+test("every seed product has country of manufacture India", () => {
+  assert.equal(seed.length, 7);
+  for (const item of seed) assert.equal(item.specifications.manufacture_country, "India");
+});
+
+test("country migration upgrades a database already marked V4.5 without changing other data", async () => {
+  const db = mockDb(seed.map((item, i) => ({
+    id: i+1, slug: item.slug, name: item.name, description: item.description,
+    specifications: { warranty_months: "24", manufacture_country: "India (catalogue statement)" }
+  })));
+  db.state.markers.push("v4.5-catalog-specifications");
+  db.state.rows.push({id: 20, slug: "custom-product", specifications: {manufacture_country:"Other"}});
+  const before = structuredClone(db.state.rows);
+  const result = await applyManufactureCountryMigration(db);
+  assert.deepEqual(result, {matched:7, missing:[]});
+  assert.deepEqual(db.state.rows, before.map(p => p.slug === "custom-product" ? p :
+    {...p, specifications:{...p.specifications, manufacture_country:"India"}}));
+  assert.equal(db.state.markers.length,2);
+  db.state.rows[0].specifications.manufacture_country = "Edited by admin";
+  assert.equal((await applyManufactureCountryMigration(db)).alreadyApplied,true);
+  assert.equal(db.state.rows[0].specifications.manufacture_country,"Edited by admin");
+});
+
+test("country migration skips deleted products and rolls back on failure or empty catalogue", async () => {
+  const db = mockDb(previousProducts());
+  const result = await applyManufactureCountryMigration(db);
+  assert.equal(result.matched,6);
+  assert.deepEqual(result.missing,[portableSlug]);
+  assert.equal(db.state.rows.length,6);
+  const failed = mockDb(previousProducts(),true);
+  const before = structuredClone(failed.state);
+  await assert.rejects(applyManufactureCountryMigration(failed), /simulated update failure/);
+  assert.deepEqual(failed.state,before);
+  const empty = mockDb([]);
+  assert.equal((await applyManufactureCountryMigration(empty)).deferred,true);
+  assert.equal(empty.state.markers.length,0);
 });

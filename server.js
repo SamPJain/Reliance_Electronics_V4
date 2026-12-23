@@ -9,7 +9,7 @@ const emailService = require("./email");
 const { rateLimit } = require("express-rate-limit");
 
 const { fields: specificationFields, defaults: specificationDefaults } = require("./specifications.json");
-const { ensureCatalogMigrationTable, applyCatalogMigration } = require("./catalog-migration");
+const { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration } = require("./catalog-migration");
 const { orderCatalog } = require("./catalog-order");
 const app = express();
 
@@ -1138,6 +1138,18 @@ async function initializeDatabase() {
     }
     if (result.missing.length) {
       console.warn("[CATALOG V4.5] Missing catalogue slugs (not recreated):", result.missing.join(", "));
+    }
+
+    const countryResult = await applyManufactureCountryMigration(db);
+    if (countryResult.alreadyApplied) {
+      console.log("[CATALOG V4.5.2] Country of manufacture already updated.");
+    } else if (countryResult.deferred) {
+      console.log("[CATALOG V4.5.2] No products to update; country migration deferred.");
+    } else {
+      console.log(`[CATALOG V4.5.2] Country of manufacture set to India for ${countryResult.matched} product(s).`);
+    }
+    if (countryResult.missing.length && !countryResult.deferred) {
+      console.warn("[CATALOG V4.5.2] Missing catalogue slugs (not recreated):", countryResult.missing.join(", "));
     }
   }
 

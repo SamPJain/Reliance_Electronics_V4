@@ -85,4 +85,53 @@ async function applyCatalogMigration(db, serializeProduct) {
   }
 }
 
-module.exports = { ensureCatalogMigrationTable, applyCatalogMigration, mergeSpecifications };
+// Apply the country label independently, including databases that already completed V4.5.
+async function applyManufactureCountryMigration(db) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [claim] = await connection.execute(
+      "INSERT IGNORE INTO reliance_catalog_migrations (migration_id) VALUES (?)",
+      ["v4.5.2-manufacture-country-india"]
+    );
+    if (!claim.affectedRows) {
+      await connection.rollback();
+      return { alreadyApplied: true, matched: 0, missing: [] };
+    }
+
+    let matched = 0;
+    const missing = [];
+    for (const item of seed) {
+      const [rows] = await connection.execute(
+        "SELECT id, specifications FROM products WHERE slug = ? FOR UPDATE",
+        [item.slug]
+      );
+      if (!rows.length) {
+        missing.push(item.slug);
+        continue;
+      }
+      const specs = mergeSpecifications(rows[0].specifications, {
+        manufacture_country: item.specifications.manufacture_country
+      });
+      await connection.execute(
+        "UPDATE products SET specifications = ? WHERE id = ?",
+        [JSON.stringify(specs), rows[0].id]
+      );
+      matched++;
+    }
+    if (!matched) {
+      await connection.rollback();
+      return { deferred: true, matched: 0, missing };
+    }
+
+    await connection.commit();
+    return { matched, missing };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+module.exports = { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications };

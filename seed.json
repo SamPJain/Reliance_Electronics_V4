@@ -36,7 +36,8 @@
       "display": "Visual indicators",
       "interference_resistance": "No interference with external frequency signals",
       "battery_status": "Low battery and charge",
-      "conformity": "Electronics lab safety testing; CE mark shown"
+      "conformity": "Electronics lab safety testing; CE mark shown",
+      "manufacture_country": "India"
     }
   },
   {
@@ -83,7 +84,8 @@
       "programming_controls": "Keypad; optional remote programming",
       "self_diagnosis": "Yes",
       "weather_protection": "All-weather-proof PVC-coated frame",
-      "conformity": "Electronics lab safety testing; CE marking"
+      "conformity": "Electronics lab safety testing; CE marking",
+      "manufacture_country": "India"
     }
   },
   {
@@ -125,7 +127,7 @@
       "handle": "Telescopic adjustable",
       "battery_status": "Audio and visual",
       "accessories": "Hard case, carry bag, headphone with speaker ON/OFF switch, rechargeable batteries, test piece, manual, compatible charger",
-      "manufacture_country": "India (catalogue statement)"
+      "manufacture_country": "India"
     }
   },
   {
@@ -141,7 +143,10 @@
       "Vehicle security applications",
       "Durable construction"
     ],
-    "image": "/catalog/under-vehicle-search-mirror.png"
+    "image": "/catalog/under-vehicle-search-mirror.png",
+    "specifications": {
+      "manufacture_country": "India"
+    }
   },
   {
     "slug": "letter-bomb-detectors",
@@ -156,7 +161,10 @@
       "Portable application",
       "Practical field deployment"
     ],
-    "image": "/catalog/letter-bomb-detector.png"
+    "image": "/catalog/letter-bomb-detector.png",
+    "specifications": {
+      "manufacture_country": "India"
+    }
   },
   {
     "slug": "security-inspection-systems",
@@ -171,7 +179,10 @@
       "Multiple application areas",
       "Professional deployment"
     ],
-    "image": "/catalog/security-inspection-system.png"
+    "image": "/catalog/security-inspection-system.png",
+    "specifications": {
+      "manufacture_country": "India"
+    }
   },
   {
     "slug": "portable-door-frame-metal-detector-sm-2512",
@@ -216,7 +227,8 @@
       "interference_resistance": "Immune to external disturbances",
       "battery_status": "Battery low/charge",
       "accessories": "Optional suitcase with castor wheels",
-      "conformity": "European directive compliance; lab safety testing; CE marking"
+      "conformity": "European directive compliance; lab safety testing; CE marking",
+      "manufacture_country": "India"
     }
   }
 ]

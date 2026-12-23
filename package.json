@@ -1,6 +1,6 @@
 {
   "name": "reliance-b2b",
-  "version": "4.5.1",
+  "version": "4.5.2",
   "private": true,
   "scripts": {
     "prestart": "npm run build",

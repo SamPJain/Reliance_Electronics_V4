@@ -1,3 +1,4 @@
+import { InventoryManagement, InvoiceManagement } from "./Commerce";
 import { CustomerManagement } from "./Customer";
 import React, { useState, useEffect } from "react";
 import "./business.css";
@@ -39,6 +40,7 @@ export default function Business({ token, user, api }) {
     if (staff) {
       next.leads = await call("/leads");
       next.quotes = await call("/quotes");
+      next.products = await api("/products");
     }
     if (manager) next.users = await call("/users");
     if (admin) {
@@ -123,7 +125,7 @@ export default function Business({ token, user, api }) {
         {[
           "Analytics",
           ...(staff ? ["CRM", "Quotations"] : []),
-          ...(manager ? ["Customers & Orders"] : []),
+          ...(manager ? ["Customers & Orders", "Inventory", "Invoices"] : []),
           ...(admin ? ["Employees", "Backups", "Audit"] : []),
         ].map((x) => (
           <button
@@ -288,6 +290,7 @@ export default function Business({ token, user, api }) {
                         x?.length
                           ? x.map((i) => ({
                               name: i.name,
+                              product_id: (data.products || []).find(p => p.slug === i.slug)?.id || "",
                               qty: i.quantity,
                               price: 0,
                             }))
@@ -364,6 +367,18 @@ export default function Business({ token, user, api }) {
             </label>
             {items.map((i, j) => (
               <div className="bv-item" key={j}>
+                <label>
+                  Catalogue product
+                  <select value={i.product_id || ""} onChange={e => {
+                    const product = (data.products || []).find(p => String(p.id) === e.target.value);
+                    I(old => old.map((x,n) => n === j ? {
+                      ...x, product_id: product?.id || "", name: product?.name || x.name
+                    } : x));
+                  }}>
+                    <option value="">Custom or non-stock item</option>
+                    {(data.products || []).map(p => <option value={p.id} key={p.id}>{p.name}{p.specifications?.model ? " — " + p.specifications.model : ""}</option>)}
+                  </select>
+                </label>
                 {[
                   ["name", "Product", "text"],
                   ["qty", "Quantity", "number"],
@@ -373,6 +388,7 @@ export default function Business({ token, user, api }) {
                     {label}
                     <input
                       required
+                      readOnly={k === "name" && Boolean(i.product_id)}
                       type={type}
                       min={k === "qty" ? 1 : 0}
                       step={k === "price" ? "0.01" : 1}
@@ -503,6 +519,8 @@ export default function Business({ token, user, api }) {
         </>
       )}
       {tab === "Customers & Orders" && manager && <CustomerManagement token={token} user={user} />}
+      {tab === "Inventory" && manager && <InventoryManagement token={token} api={api}/>}
+      {tab === "Invoices" && manager && <InvoiceManagement token={token} api={api}/>}
       {tab === "Employees" && (
         <>
           <form

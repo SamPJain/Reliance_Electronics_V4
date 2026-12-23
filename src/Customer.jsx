@@ -47,6 +47,7 @@ export default function Customer(){
  {q.status==="Sent"&&["Accepted","Rejected"].map(status=><button key={status} disabled={w.busy} onClick={()=>{if(window.confirm(`${status==="Accepted"?"Accept":"Reject"} quotation RE-${q.id}?`))w.run(async()=>{await request("/customer/quotes/"+q.id,"PATCH",{status},token);await load(token)})}}>{status==="Accepted"?"Accept quotation":"Reject quotation"}</button>)}</article>)}
  <h2>My orders</h2>{!data.orders.length&&<p>No orders yet.</p>}
  {data.orders.map(o=><article key={o.id}><h3>RE-ORD-{o.id}</h3><p>{items(o.items)} · {money(o.total)}</p><p>Current status: <strong>{o.status}</strong></p>{o.tracking&&<p>Tracking reference: {o.tracking}</p>}
+ {o.invoice_id&&<button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/invoices/"+o.invoice_id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Invoice download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-INV-"+String(o.invoice_id).padStart(6,"0")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download invoice</button>}
  <ol className="cv-timeline">{stages.map((s,i)=><li key={s} className={i<=stages.indexOf(o.status)?"cv-done":""}>{s}{s===o.status?" (current)":""}</li>)}</ol>
  <h4>Order updates</h4>{data.events.filter(e=>e.order_id===o.id).map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString()} · {e.status} {e.note}</p>)}</article>)}</>}
  </>}</section>
@@ -76,8 +77,11 @@ export function CustomerManagement({token,user}){
  <h4>Share quotations / create orders</h4>{data.quotes.map(q=>{const c=data.customers.find(c=>c.email===String(info(q.customer)?.email||"").trim().toLowerCase()&&c.active);return <article key={q.id}><strong>RE-{q.id} · {money(q.total)} · {q.status}</strong><p>{info(q.customer)?.email}</p>
  {!q.customer_id&&["Draft","Sent"].includes(q.status)&&<button disabled={w.busy||!c} onClick={()=>{if(window.confirm("Share this quotation with "+c.email+"?"))w.run(async()=>{await call("/quotes/"+q.id+"/share","POST",{customer_id:c.id});await load()})}}>Share with customer</button>}
  {q.customer_id&&<p>Shared with customer #{q.customer_id}</p>}
- {q.customer_id&&q.status==="Accepted"&&!data.orders.some(o=>o.quote_id===q.id)&&<button disabled={w.busy} onClick={()=>{if(window.confirm("Create order from this accepted quotation?"))w.run(async()=>{await call("/orders","POST",{quote_id:q.id});await load()})}}>Create order</button>}</article>})}
+ {q.customer_id&&q.status==="Accepted"&&!data.orders.some(o=>o.quote_id===q.id)&&<form onSubmit={e=>{const billing=fields(e);if(window.confirm("Create order and generate invoice from this accepted quotation?"))w.run(async()=>{await call("/orders","POST",{quote_id:q.id,billing});await load()})}}>
+ <label>Billing address (optional)<textarea name="address" maxLength={500}/></label><label>Customer GSTIN (optional)<input name="gstin" maxLength={30}/></label><button disabled={w.busy}>Create order & invoice</button></form>}</article>})}
  <h4>Orders</h4>{data.orders.map(o=><article key={o.id}><h4>RE-ORD-{o.id} · {o.name}</h4><p>{o.email} · {o.status}</p>
+ {o.invoice_id?<p>Invoice RE-INV-{String(o.invoice_id).padStart(6,"0")} · Download or email in Invoices.</p>:<p>Generate a historical invoice in the Invoices tab.</p>}
+ <p>Stock allocation: <strong>{o.allocation_status||"Not reserved"}</strong>{["Confirmed","Payment received","Processing"].includes(o.status)&&" · Reserve linked catalogue items in Inventory before dispatch."}</p>
  <form key={o.id+":"+o.status+":"+o.tracking} onSubmit={e=>{const v=fields(e);w.run(async()=>{await call("/orders/"+o.id,"PATCH",v);await load()})}}>
  <label>Status<select name="status" defaultValue={o.status}>{stages.slice(stages.indexOf(o.status),stages.indexOf(o.status)+2).map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Tracking reference<input name="tracking" defaultValue={o.tracking} maxLength={250}/></label><label>Customer-visible update<input name="note" maxLength={500}/></label><button disabled={w.busy}>Update order</button></form></article>)}

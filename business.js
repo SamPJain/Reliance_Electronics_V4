@@ -44,6 +44,7 @@ const tables = [
   "v3_backups",
   "v4_customers", "v4_customer_quotes", "v4_orders", "v4_order_events",
   "reliance_catalog_migrations",
+  ...require("./commerce").backupTables,
 ];
 const json = (v) => (typeof v === "string" ? JSON.parse(v) : v);
 function pdf(q) {
@@ -359,8 +360,14 @@ module.exports = function (app, db, secret) {
         !/^\d{4}-\d{2}-\d{2}$/.test(valid_until || "")
       )
         throw fail("Invalid quotation");
+      const products = await query("SELECT id,name FROM products");
+      const byId = new Map(products.map(p=>[Number(p.id),p]));
       const lines = items.map((i) => {
-        const name = clean(i.name, 200),
+        if (!i || typeof i !== "object") throw fail("Invalid item");
+        const linkedId = i.product_id == null || i.product_id === "" ? null : Number(i.product_id);
+        const linked = linkedId === null ? null : byId.get(linkedId);
+        if (linkedId !== null && (!Number.isSafeInteger(linkedId) || !linked)) throw fail("Invalid catalogue product");
+        const name = clean(linked ? linked.name : i.name, 200),
           qty = Number(i.qty),
           price = Math.round(Number(i.price) * 100);
         if (
@@ -373,7 +380,7 @@ module.exports = function (app, db, secret) {
           price > 100000000
         )
           throw fail("Invalid item");
-        return { name, qty, price };
+        return { name, qty, price, ...(linked ? {product_id: linked.id} : {}) };
       });
       const subtotal = lines.reduce((s, i) => s + i.qty * i.price, 0),
         d = Math.round((subtotal * discount) / 100),

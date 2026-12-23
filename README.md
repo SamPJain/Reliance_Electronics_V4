@@ -1,6 +1,6 @@
 # Reliance Electronics B2B upgrade
 
-Version 4.5.2: country of manufacture set to India for the seven catalogue products; technical specification catalogue import and portable door-frame product ordering retained. See V4.5-SETUP.md before deploying to an existing database. Install Node 22 and MySQL 8 (or compatible MariaDB with JSON support). Create a new database and dedicated user with privileges on that database only. Do not reuse the WordPress database.
+Version 5.0.1: warehouse inventory, order stock reservation and automatic commercial PDF invoices; MySQL reserved-word startup fix (see V5.0.1-FIX.md). See V5-SETUP.md for the upgrade and verification workflow. V4.5.2 catalogue specifications and ordering are retained. See V4.5-SETUP.md before deploying to an existing database. Install Node 22 and MySQL 8 (or compatible MariaDB with JSON support). Create a new database and dedicated user with privileges on that database only. Do not reuse the WordPress database.
 
 1. npm install
 2. cp .env.example .env

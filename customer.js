@@ -17,7 +17,7 @@ const schema = [
 `CREATE TABLE IF NOT EXISTS v4_orders(id INT AUTO_INCREMENT PRIMARY KEY,quote_id INT UNIQUE NOT NULL,customer_id INT NOT NULL,status VARCHAR(40) NOT NULL DEFAULT 'Confirmed',tracking VARCHAR(250) NOT NULL DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(quote_id) REFERENCES v3_quotes(id),FOREIGN KEY(customer_id) REFERENCES v4_customers(id))`,
 `CREATE TABLE IF NOT EXISTS v4_order_events(id INT AUTO_INCREMENT PRIMARY KEY,order_id INT NOT NULL,status VARCHAR(40) NOT NULL,note VARCHAR(500) NOT NULL DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(order_id) REFERENCES v4_orders(id))`
 ];
-module.exports = (app,db,business) => {
+module.exports = (app,db,business,commerce) => {
  const query = async (sql,p=[]) => (await db.execute(sql,p))[0];
  const audit = (c,u,a) => c.execute("INSERT INTO v3_audit(user_id,action) VALUES (?,?)",[u,a]);
  const transaction = async fn => {const c=await db.getConnection();try{await c.beginTransaction();const result=await fn(c);await c.commit();return result;}catch(e){await c.rollback();throw e;}finally{c.release();}};
@@ -86,13 +86,19 @@ module.exports = (app,db,business) => {
  app.get("/api/customer/dashboard",auth,wrap(async(req,res)=>{
   const id=req.customer.id;
   const quotes=await query("SELECT q.id,q.items,q.total,q.status,q.valid_until FROM v4_customer_quotes x JOIN v3_quotes q ON q.id=x.quote_id WHERE x.customer_id=? AND q.deleted_at IS NULL ORDER BY q.id DESC",[id]);
-  const orders=await query("SELECT o.*,q.items,q.total FROM v4_orders o JOIN v3_quotes q ON q.id=o.quote_id WHERE o.customer_id=? ORDER BY o.id DESC",[id]);
+  const orders=await query("SELECT o.*,q.items,q.total,i.id invoice_id FROM v4_orders o JOIN v3_quotes q ON q.id=o.quote_id LEFT JOIN v5_invoices i ON i.order_id=o.id WHERE o.customer_id=? ORDER BY o.id DESC",[id]);
   const events=await query("SELECT e.* FROM v4_order_events e JOIN v4_orders o ON o.id=e.order_id WHERE o.customer_id=? ORDER BY e.id",[id]);
   res.json({customer:req.customer,quotes,orders,events});
  }));
  app.get("/api/customer/quotes/:id/pdf",auth,wrap(async(req,res)=>{
  const [q]=await query("SELECT q.* FROM v3_quotes q JOIN v4_customer_quotes x ON x.quote_id=q.id WHERE q.id=? AND x.customer_id=? AND q.deleted_at IS NULL",[req.params.id,req.customer.id]);
  if(!q)throw fail("Quotation not found",404);res.type("application/pdf").attachment("RE-"+q.id+".pdf").send(business.pdf(q));
+ }));
+ app.get("/api/customer/invoices/:id/pdf",auth,wrap(async(req,res)=>{
+  const [r]=await query("SELECT i.*,DATE_FORMAT(i.created_at,'%Y-%m-%d') issued_date FROM v5_invoices i JOIN v4_orders o ON o.id=i.order_id WHERE i.id=? AND o.customer_id=?",[req.params.id,req.customer.id]);
+  if(!r)throw fail("Invoice not found",404);
+  const {invoiceNumber,invoicePdf}=require("./invoice");
+  res.set("Cache-Control","private, no-store").type("application/pdf").attachment(invoiceNumber(r.id)+".pdf").send(invoicePdf(r));
  }));
  app.patch("/api/customer/quotes/:id",auth,wrap(async(req,res)=>{
   const status=req.body.status;
@@ -105,7 +111,7 @@ module.exports = (app,db,business) => {
  app.get("/api/v4/manage",...staff,wrap(async(req,res)=>{
   const customers=await query("SELECT id,email,name,active,password_hash IS NOT NULL AS activated FROM v4_customers ORDER BY id DESC");
   const quotes=await query("SELECT q.id,q.customer,q.total,q.status,q.valid_until,x.customer_id FROM v3_quotes q LEFT JOIN v4_customer_quotes x ON x.quote_id=q.id WHERE q.deleted_at IS NULL ORDER BY q.id DESC");
-  const orders=await query("SELECT o.*,c.name,c.email FROM v4_orders o JOIN v4_customers c ON c.id=o.customer_id ORDER BY o.id DESC");
+  const orders=await query("SELECT o.*,c.name,c.email,a.status allocation_status,i.id invoice_id FROM v4_orders o JOIN v4_customers c ON c.id=o.customer_id LEFT JOIN v5_order_allocations a ON a.order_id=o.id LEFT JOIN v5_invoices i ON i.order_id=o.id ORDER BY o.id DESC");
   res.json({customers,quotes,orders});
  }));
  app.post("/api/v4/customers",...staff,wrap(async(req,res)=>{
@@ -159,6 +165,8 @@ module.exports = (app,db,business) => {
    if(!q)throw fail("An accepted, shared quotation is required");
    const [r]=await c.execute("INSERT INTO v4_orders(quote_id,customer_id) VALUES (?,?)",[q.id,q.customer_id]);
    await c.execute("INSERT INTO v4_order_events(order_id,status,note) VALUES (?,'Confirmed','Order created')",[r.insertId]);
+   const invoice=await commerce.issueInvoice(c,r.insertId,req.body?.billing);
+   if(invoice.created)await audit(c,req.user.id,"Generated invoice "+require("./invoice").invoiceNumber(invoice.id));
    await audit(c,req.user.id,"Created order RE-ORD-"+r.insertId);return r.insertId;
   });res.status(201).json({id});
  }));
@@ -167,6 +175,7 @@ module.exports = (app,db,business) => {
   await transaction(async c=>{
    const [[o]]=await c.execute("SELECT * FROM v4_orders WHERE id=? FOR UPDATE",[req.params.id]);
    if(!o||!stages.includes(status)||stages.indexOf(status)<stages.indexOf(o.status)||stages.indexOf(status)>stages.indexOf(o.status)+1)throw fail("Choose the current or next order stage");
+   if(status==="Dispatched"&&o.status!=="Dispatched")await commerce.dispatchOrder(c,o.id,req.user.id);
    await c.execute("UPDATE v4_orders SET status=?,tracking=? WHERE id=?",[status,tracking,o.id]);
    await c.execute("INSERT INTO v4_order_events(order_id,status,note) VALUES (?,?,?)",[o.id,status,note]);
    await audit(c,req.user.id,"Updated order RE-ORD-"+o.id);

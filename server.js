@@ -205,7 +205,8 @@ app.get("/api/health", async (req, res) => {
 
 const business = require("./business")(app, db, secret);
 
-const customerPortal = require("./customer")(app, db, business);
+const commerce = require("./commerce")(app, db, business);
+const customerPortal = require("./customer")(app, db, business, commerce);
 const auth = business.auth;
 
 // ==========================================
@@ -579,11 +580,14 @@ app.delete(
   business.managers,
 
   wrap(async (req, res) => {
-    await db.execute(
-      "DELETE FROM products WHERE id = ?",
-
-      [req.params.id]
-    );
+    try {
+      await db.execute("DELETE FROM products WHERE id = ?", [req.params.id]);
+    } catch (error) {
+      if (error.code === "ER_ROW_IS_REFERENCED_2") {
+        throw Object.assign(new Error("Cannot delete a product with inventory records. Stock history is protected."), { status: 409 });
+      }
+      throw error;
+    }
 
     res.json({
       ok: true,
@@ -943,7 +947,7 @@ app.use((error, req, res, next) => {
 
   res.status(error.status || 500).json({
     message:
-      error.status === 400
+      [400, 401, 403, 404, 409, 503].includes(error.status)
         ? error.message
         : "Request failed. Please try again.",
   });
@@ -1190,7 +1194,20 @@ async function start() {
   // Initialize CRM, quotations, analytics,
   // role-based access and database backups.
 
-  await business.init(customerPortal.init);
+  try {
+    await business.init(async () => {
+      try {
+        await customerPortal.init();
+      } catch (error) {
+        error.startupStep = "Customer and order schema";
+        throw error;
+      }
+      await commerce.init();
+    });
+  } catch (error) {
+    error.startupStep ||= "Business schema and permissions";
+    throw error;
+  }
 
   const port = Number(
     process.env.PORT || 5001
@@ -1333,7 +1350,15 @@ start().catch((error) => {
     error.code || error.name || "UNKNOWN_ERROR"
   );
 
+  if (error.startupStep) {
+    console.error("Startup step:", error.startupStep);
+  }
+
   switch (error.code) {
+    case "ER_PARSE_ERROR":
+      console.error("MySQL rejected SQL syntax. Verify the deployment version and the startup step above.");
+      break;
+
     case "ECONNREFUSED":
       console.error(
         "Database server unreachable or refusing connections."

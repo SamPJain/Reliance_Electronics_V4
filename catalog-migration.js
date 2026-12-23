@@ -134,4 +134,14 @@ async function applyManufactureCountryMigration(db) {
   }
 }
 
-module.exports = { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications };
+// Replace the original shared catalogue image for the portable model only.
+async function updatePortableProductImage(db) {
+  const portableImage = seed.find(item => item.slug === PORTABLE).image;
+  const [result] = await db.execute(
+    "UPDATE products SET image = ? WHERE slug = ? AND image = ?",
+    [portableImage, PORTABLE, "/catalog/door-frame-metal-detector.png"]
+  );
+  return result.affectedRows;
+}
+
+module.exports = { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications, updatePortableProductImage };

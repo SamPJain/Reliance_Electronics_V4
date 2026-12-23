@@ -9,7 +9,7 @@ const emailService = require("./email");
 const { rateLimit } = require("express-rate-limit");
 
 const { fields: specificationFields, defaults: specificationDefaults } = require("./specifications.json");
-const { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration } = require("./catalog-migration");
+const { ensureCatalogMigrationTable, applyCatalogMigration, applyManufactureCountryMigration, updatePortableProductImage } = require("./catalog-migration");
 const { orderCatalog } = require("./catalog-order");
 const app = express();
 
@@ -1160,6 +1160,12 @@ async function initializeDatabase() {
     if (countryResult.missing.length && !countryResult.deferred) {
       console.warn("[CATALOG V4.5.2] Missing catalogue slugs (not recreated):", countryResult.missing.join(", "));
     }
+  }
+
+  // Update the portable detector image on both new and existing databases,
+  // without overwriting custom product images.
+  if (await updatePortableProductImage(db)) {
+    console.log("[CATALOG] Portable door frame detector image updated.");
   }
 
   const [rows] = await db.query(

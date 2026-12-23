@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications } = require("../catalog-migration");
+const { applyCatalogMigration, applyManufactureCountryMigration, mergeSpecifications, updatePortableProductImage } = require("../catalog-migration");
 const seed = require("../seed.json");
 const { fields } = require("../specifications.json");
 const modelItems = seed.filter(p => p.specifications?.model);
@@ -170,4 +170,39 @@ test("country migration skips deleted products and rolls back on failure or empt
   const empty = mockDb([]);
   assert.equal((await applyManufactureCountryMigration(empty)).deferred,true);
   assert.equal(empty.state.markers.length,0);
+});
+
+test("portable detector uses its own image and only existing shared image is replaced", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const oldImage = "/catalog/door-frame-metal-detector.png";
+  const portableImage = "/catalog/portable-door-frame-metal-detector.png";
+  assert.equal(seed.find(p => p.slug === portableSlug).image, portableImage);
+  assert.equal(seed.find(p => p.slug === "door-frame-metal-detectors").image, oldImage);
+  assert.ok(fs.existsSync(path.join(__dirname, "../public", portableImage)));
+  const rows = [
+    { slug: portableSlug, image: oldImage },
+    { slug: "door-frame-metal-detectors", image: oldImage }
+  ];
+  const db = {
+    async execute(sql, params) {
+      assert.equal(sql, "UPDATE products SET image = ? WHERE slug = ? AND image = ?");
+      const [image, slug, previous] = params;
+      let affectedRows = 0;
+      for (const row of rows) {
+        if (row.slug === slug && row.image === previous) {
+          row.image = image;
+          affectedRows++;
+        }
+      }
+      return [{ affectedRows }];
+    }
+  };
+  assert.equal(await updatePortableProductImage(db), 1);
+  assert.equal(rows[0].image, portableImage);
+  assert.equal(rows[1].image, oldImage);
+  assert.equal(await updatePortableProductImage(db), 0);
+  rows[0].image = "/catalog/custom-image.png";
+  assert.equal(await updatePortableProductImage(db), 0);
+  assert.equal(rows[0].image, "/catalog/custom-image.png");
 });

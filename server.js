@@ -157,7 +157,7 @@ console.log("[DATABASE] Connection pool created.");
 // 4. EXPRESS MIDDLEWARE
 // ==========================================
 
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "64kb", verify(req,res,buf){if(req.path==="/api/v55/webhook")req.rawPayment=buf} }));
 
 app.use(
   "/api",
@@ -211,6 +211,7 @@ const commerce = require("./commerce")(app, db, business);
 const customerPortal = require("./customer")(app, db, business, commerce);
 const service = require("./service")(app, db, business, customerPortal);
 const fieldService = require("./technician")(app, db, business, customerPortal, service);
+const payments = require("./payments")(app,db,business,customerPortal);
 const dealer = require("./dealer")(app,db,business,customerPortal,commerce);
 const procurement = require("./procurement")(app, db, business);
 const auth = business.auth;
@@ -278,7 +279,9 @@ const catalog = async () => {
     "SELECT * FROM products ORDER BY id"
   );
 
+  const [docs]=await db.query("SELECT product_id,kind FROM v56_documents");
   return orderCatalog(rows).map((row) => ({
+    documents:docs.filter(d=>d.product_id===row.id).map(d=>d.kind),
     ...row,
     specifications: {
       ...(specificationDefaults[row.slug] || {}),
@@ -293,6 +296,7 @@ const catalog = async () => {
 
 // ==========================================
 // 9. PUBLIC PRODUCTS API
+const resources=require("./resources")(app,db,business,catalog);
 // ==========================================
 
 app.get(
@@ -1219,6 +1223,8 @@ async function start() {
       await fieldService.init();
       await procurement.init();
       await dealer.init();
+      await payments.init();
+      await resources.init();
     });
   } catch (error) {
     error.startupStep ||= "Business schema and permissions";

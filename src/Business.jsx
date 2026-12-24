@@ -1,6 +1,8 @@
 import { InventoryManagement, InvoiceManagement } from "./Commerce";
 import { CustomerManagement } from "./Customer";
 import { ServiceManagement } from "./Service";
+import {Reconciliation} from "./Payments";
+import Resources from "./Resources";
 import Dealer from "./Dealer";
 import Procurement from "./Procurement";
 import React, { useState, useEffect } from "react";
@@ -128,7 +130,7 @@ export default function Business({ token, user, api }) {
         {[
           "Analytics",
           ...(staff ? ["CRM", "Quotations"] : []),
-          ...(manager ? ["Customers & Orders", "Inventory", "Dealers", "Procurement", "Invoices", "Service"] : []),
+          ...(manager ? ["Customers & Orders", "Inventory", "Downloads & Excel", "Dealers", "Payments", "Procurement", "Invoices", "Service"] : []),
           ...(admin ? ["Employees", "Backups", "Audit"] : []),
         ].map((x) => (
           <button
@@ -523,6 +525,8 @@ export default function Business({ token, user, api }) {
       )}
       {tab === "Customers & Orders" && manager && <CustomerManagement token={token} user={user} />}
       {tab === "Inventory" && manager && <InventoryManagement token={token} api={api}/>}
+      {tab === "Downloads & Excel" && manager && <Resources token={token}/>}
+      {tab === "Payments" && manager && <Reconciliation token={token}/>}
       {tab === "Dealers" && manager && <Dealer admin token={token}/>}
       {tab === "Procurement" && manager && <Procurement token={token} api={api}/>}
       {tab === "Invoices" && manager && <InvoiceManagement token={token} api={api}/>}

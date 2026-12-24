@@ -345,7 +345,7 @@ export default function Dealer({ token, admin = false }) {
               </select>
             </label>
           ) : (
-            <Link to="/customer">View orders and invoices →</Link>
+            <Link to="/customer">Pay outstanding balance or view invoices →</Link>
           )}
           <button onClick={() => run()}>Refresh</button>
         </div>

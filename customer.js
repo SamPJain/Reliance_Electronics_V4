@@ -177,6 +177,10 @@ module.exports = (app,db,business,commerce) => {
    const [[partner]]=await c.execute("SELECT total,paid FROM v54_requests WHERE order_id=?",[req.params.id]);
    const credit=partner&&Number(partner.paid)<Number(partner.total);
    if(credit&&status==="Payment received")throw fail("Record payment in Dealers first");
+   if(o?.status==="Confirmed"&&status==="Payment received"){
+     const [[online]]=await c.execute("SELECT id FROM v55_payments WHERE order_id=? LIMIT 1",[o.id]);
+     if(online)throw fail("Complete or reconcile online payments first",409);
+   }
    const path=credit?stages.filter(s=>s!=="Payment received"):stages;
    if(!o||!path.includes(status)||path.indexOf(status)<path.indexOf(o.status)||path.indexOf(status)>path.indexOf(o.status)+1)throw fail("Choose the current or next order stage");
    if(status==="Dispatched"&&o.status!=="Dispatched")await commerce.dispatchOrder(c,o.id,req.user.id);

@@ -3,6 +3,7 @@ import {Link, useSearchParams} from "react-router-dom";
 import {usePortal} from "./Portal";
 import {searchProducts} from "./catalog-search.mjs";
 import "./shop.css";
+import {Downloads} from "./Resources";
 
 function ShopItem({product:p}) {
   const {cart,setCart,compare,setCompare}=usePortal();
@@ -28,6 +29,7 @@ function ShopItem({product:p}) {
       <h2>{p.name} <span>↗</span></h2>
     </Link>
     <p>{p.short}</p>
+    <Downloads product={p}/>
     <div className="shop-meta">
       <label><input type="checkbox" checked={selected} disabled={!selected && compare.length>=3}
         onChange={()=>setCompare(old=>old.includes(p.slug)?old.filter(s=>s!==p.slug):[...old,p.slug].slice(0,3))}/> Compare</label>

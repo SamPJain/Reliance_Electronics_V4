@@ -1,3 +1,4 @@
+import {Downloads} from "./Resources";
 import Shop from "./Shop";
 import Customer from "./Customer";
 import Technician from "./FieldService";
@@ -802,6 +803,7 @@ function ProductDetail() {
             <Link to="/contact" className="btn btn-primary">
               Request product details →
             </Link>
+            <Downloads product={product}/>
             <ProductActions product={product} />
           </div>
         </div>

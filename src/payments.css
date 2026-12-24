@@ -1,0 +1,56 @@
+.pay55 {
+  background: #f0f5f9;
+  color: #102437;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.pay55 .pay-entry {
+  background: white;
+  border: 1px solid #d8e2ec;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+}
+.pay55 .pay-entry form,
+.pay55 .pay-tools {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+}
+.pay55 .pay-entry input,
+.pay55 .pay-tools :is(input, select) {
+  display: block;
+  max-width: 100%;
+  border: 1px solid #adbccc;
+  background: white;
+  color: #102437;
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 16px;
+}
+.pay55 .pay-entry label {
+  max-width: 100%;
+  min-width: 0;
+}
+.pay55 .pay-entry button,
+.pay55 .pay-tools button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #102437;
+  color: white;
+  cursor: pointer;
+}
+.pay55 button:disabled {
+  opacity: 0.55;
+}
+.pay55 [role="alert"] {
+  color: #9a231a;
+}
+.pay55 [role="status"] {
+  color: #086447;
+}

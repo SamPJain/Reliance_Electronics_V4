@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from "react";
 import "./customer.css";
+import {PaymentPanel} from "./Payments";
 import Dealer from "./Dealer";
 const orderStages=o=>Number(o.partner_due)>0?stages.filter(s=>s!=="Payment received"):stages;
 import { CustomerService } from "./Service";
@@ -49,7 +50,9 @@ export default function Customer({dealer=false}){
  {data.quotes.map(q=><article key={q.id}><h3>RE-{q.id} · {money(q.total)}</h3><p>{items(q.items)}</p><p>{q.status} · Valid until {String(q.valid_until).slice(0,10)}</p>
  <button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/quotes/"+q.id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-"+q.id+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download PDF</button>
  {q.status==="Sent"&&["Accepted","Rejected"].map(status=><button key={status} disabled={w.busy} onClick={()=>{if(window.confirm(`${status==="Accepted"?"Accept":"Reject"} quotation RE-${q.id}?`))w.run(async()=>{await request("/customer/quotes/"+q.id,"PATCH",{status},token);await load(token)})}}>{status==="Accepted"?"Accept quotation":"Reject quotation"}</button>)}</article>)}
- <h2>My orders</h2>{!data.orders.length&&<p>No orders yet.</p>}
+ <h2>My orders</h2>
+ <PaymentPanel token={token} reload={()=>load(token)}/>
+ {!data.orders.length&&<p>No orders yet.</p>}
  {data.orders.map(o=><article key={o.id}><h3>RE-ORD-{o.id}</h3><p>{items(o.items)} · {money(o.total)}</p><p>Current status: <strong>{o.status}</strong></p>{o.tracking&&<p>Tracking reference: {o.tracking}</p>}
  {o.invoice_id&&<button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/invoices/"+o.invoice_id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Invoice download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-INV-"+String(o.invoice_id).padStart(6,"0")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download invoice</button>}
  <ol className="cv-timeline">{orderStages(o).map((s,i)=><li key={s} className={i<=orderStages(o).indexOf(o.status)?"cv-done":""}>{s}{s===o.status?" (current)":""}</li>)}</ol>

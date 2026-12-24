@@ -211,7 +211,7 @@ function mount(app, db, business, customers, commerce) {
       rows,
       pending,
       outstanding,
-      payments,
+      payments:payments.concat(await sql("SELECT r.id request_id,p.amount,p.gateway_payment receipt_ref,p.checked_at created_at FROM v55_payments p JOIN v54_requests r ON r.order_id=p.order_id WHERE r.customer_id=? AND p.applied=1",[id])),
     };
   }
   app.get(
@@ -313,6 +313,8 @@ function mount(app, db, business, customers, commerce) {
             b.amount <= r.total - r.paid,
           "Payment must be positive and within the balance",
         );
+        const [online]=await sql("SELECT id FROM v55_payments WHERE order_id=? AND state IN ('Open','Review') FOR UPDATE",[r.order_id]);
+        check(!online,"Reconcile online payment before recording a manual receipt",409);
         const ref = typeof b.reference === "string" ? b.reference.trim() : "";
         check(
           ref.length > 0 && ref.length <= 80,

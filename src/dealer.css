@@ -1,0 +1,107 @@
+.dp {
+  color: #102231;
+  margin: 20px auto;
+  text-align: left;
+  max-width: 1100px;
+  overflow-wrap: anywhere;
+}
+.dp fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.dp .dp-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.dp-summary div {
+  background: #0d1d31;
+  color: white;
+  border-radius: 14px;
+  padding: 18px;
+  font-size: 14px;
+}
+.dp-summary strong {
+  display: block;
+  color: #d7f75a;
+  font-size: 21px;
+  margin-top: 8px;
+}
+.dp fieldset form,
+.dp fieldset article {
+  display: block;
+  background: white;
+  color: #112639;
+  border: 1px solid #dce3e0;
+  padding: clamp(12px, 2vw, 24px);
+  margin: 15px 0;
+  border-radius: 16px;
+}
+.dp fieldset .dp-row,
+.dp fieldset .dp-line {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 10px 0;
+}
+.dp fieldset .dp-line {
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e5ebee;
+}
+.dp fieldset label {
+  min-width: 0;
+  max-width: 100%;
+  color: #243850;
+}
+.dp fieldset input,
+.dp fieldset select {
+  background: white;
+  color: #102231;
+  border: 1px solid #b3c3cf;
+  border-radius: 9px;
+  padding: 11px;
+  max-width: 100%;
+  font-size: 16px;
+}
+.dp fieldset input[type="checkbox"] {
+  width: auto;
+}
+.dp .dp-line input {
+  width: 120px;
+}
+.dp fieldset button {
+  background: #102437;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.dp button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dp fieldset p {
+  margin: 14px 0;
+  color: #41526b;
+}
+.dp fieldset [role="alert"] {
+  color: #a02320;
+}
+.dp fieldset [role="status"] {
+  color: #136c40;
+}
+.dp h3 {
+  margin: 22px 0 10px;
+}
+.dp .dp-line b {
+  display: block;
+  font-size: 14px;
+}

@@ -47,7 +47,7 @@ const tables = [
   ...require("./commerce").backupTables,
   ...require("./service").backupTables,
   ...require("./technician").backupTables,
-  ...require("./procurement").backupTables,
+  ...require("./procurement").backupTables,...require("./dealer").backupTables,
 ];
 const json = (v) => (typeof v === "string" ? JSON.parse(v) : v);
 function pdf(q) {

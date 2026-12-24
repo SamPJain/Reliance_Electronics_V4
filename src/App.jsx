@@ -246,6 +246,7 @@ function Layout({ children }) {
 
             <Link to="/contact">Contact</Link>
 
+            <Link to="/dealer">Dealer portal</Link>
             <Link to="/technician">Technician portal</Link>
           </div>
 
@@ -1132,6 +1133,7 @@ function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/customer" element={<Customer />} />
+          <Route path="/dealer" element={<Customer dealer />} />
           <Route path="/technician" element={<Technician />} />
 
           <Route path="/" element={<Home />} />

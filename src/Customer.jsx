@@ -1,5 +1,7 @@
 import React,{useState,useEffect} from "react";
 import "./customer.css";
+import Dealer from "./Dealer";
+const orderStages=o=>Number(o.partner_due)>0?stages.filter(s=>s!=="Payment received"):stages;
 import { CustomerService } from "./Service";
 const stages=["Confirmed","Payment received","Processing","Dispatched","Delivered","Installation completed"];
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(n)/100);
@@ -15,7 +17,7 @@ function useWork(){
  return {busy,error,notice,N,run};
 }
 const fields=e=>{e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget))};
-export default function Customer(){
+export default function Customer({dealer=false}){
  const [token,T]=useState(()=>sessionStorage.getItem("reliance-customer-token")||"");
  const [data,D]=useState(null),[activate,A]=useState(false);
  const [resetToken,RT]=useState(()=>new URLSearchParams(window.location.hash.slice(1)).get("reset")||"");
@@ -23,9 +25,9 @@ export default function Customer(){
  const w=useWork();
  useEffect(()=>{if(resetToken){window.history.replaceState(null,"",window.location.pathname+window.location.search);sessionStorage.removeItem("reliance-customer-token");T("");D(null)}},[]);
  const load=async t=>D(await request("/customer/dashboard","GET",undefined,t));
- useEffect(()=>{if(token)w.run(()=>load(token));},[token]);
+ useEffect(()=>{if(token&&!dealer)w.run(()=>load(token));},[token,dealer]);
  const logout=()=>w.run(async()=>{try{await request("/customer/logout","POST",{},token)}finally{sessionStorage.removeItem("reliance-customer-token");T("");D(null)}});
- return <section className="customer-v4"><h1>Customer portal</h1>
+ return <section className="customer-v4"><h1>{dealer?"Dealer & distributor portal":"Customer portal"}</h1>
  {w.error&&<p role="alert" className="cv-error">{w.error}</p>}{w.notice&&<p role="status">{w.notice}</p>}
  {resetToken||forgot?<><h2>{resetToken?"Reset password":"Forgot password"}</h2>
  <form onSubmit={e=>{const v=fields(e);w.run(async()=>{
@@ -34,14 +36,15 @@ export default function Customer(){
  })}}>
  {resetToken?<><label>New password (at least 16 characters)<input name="password" type="password" required minLength={16} maxLength={256} autoComplete="new-password"/></label><label>Confirm password<input name="confirmPassword" type="password" required minLength={16} maxLength={256} autoComplete="new-password"/></label></>:<label>Registered email<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>}
  <button disabled={w.busy}>{resetToken?"Reset password":"Send reset link"}</button></form>
- <button disabled={w.busy} onClick={()=>{RT("");F(false);A(false)}}>Back to sign in</button></>:!token?<><p>Access quotations and track your orders. Contact Reliance Electronics for an account invitation.</p>
+ <button disabled={w.busy} onClick={()=>{RT("");F(false);A(false)}}>Back to sign in</button></>:!token?<><p>{dealer?"Sign in with your approved partner account to view trade prices, submit bulk orders and track outstanding balances.":"Access quotations and track your orders. Contact Reliance Electronics for an account invitation."}</p>
  <button onClick={()=>A(!activate)}>{activate?"Back to sign in":"Activate invitation"}</button>
  <form onSubmit={e=>{const v=fields(e);w.run(async()=>{if(activate){await request("/customer/activate","POST",v);A(false);w.N("Account activated. Sign in with your email.");}else{const r=await request("/customer/login","POST",v);sessionStorage.setItem("reliance-customer-token",r.token);T(r.token)}})}}>
  {activate?<label>Invitation code<input name="token" required autoComplete="off"/></label>:<label>Email<input name="email" type="email" required autoComplete="username"/></label>}
  <label>Password<input name="password" type="password" required minLength={activate?16:1} maxLength={256} autoComplete={activate?"new-password":"current-password"}/></label>
  <button disabled={w.busy}>{activate?"Activate account":"Sign in"}</button></form>{!activate&&<button type="button" className="cv-forgot" onClick={()=>F(true)}>Forgot password?</button>}</>:<>
- <div className="cv-actions"><button disabled={w.busy} onClick={()=>w.run(()=>load(token))}>Refresh</button><button disabled={w.busy} onClick={logout}>Sign out</button></div>
- {data&&<><h2>Welcome, {data.customer.name}</h2><div className="cv-kpis"><article>Quotations <strong>{data.quotes.length}</strong></article><article>Orders <strong>{data.orders.length}</strong></article></div>
+ <div className="cv-actions">{!dealer&&<button disabled={w.busy} onClick={()=>w.run(()=>load(token))}>Refresh</button>}<button disabled={w.busy} onClick={logout}>Sign out</button></div>
+ {dealer&&<Dealer token={token}/>}
+ {!dealer&&data&&<><h2>Welcome, {data.customer.name}</h2><div className="cv-kpis"><article>Quotations <strong>{data.quotes.length}</strong></article><article>Orders <strong>{data.orders.length}</strong></article></div>
  <h2>My quotations</h2>{!data.quotes.length&&<p>No shared quotations yet.</p>}
  {data.quotes.map(q=><article key={q.id}><h3>RE-{q.id} · {money(q.total)}</h3><p>{items(q.items)}</p><p>{q.status} · Valid until {String(q.valid_until).slice(0,10)}</p>
  <button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/quotes/"+q.id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-"+q.id+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download PDF</button>
@@ -49,7 +52,7 @@ export default function Customer(){
  <h2>My orders</h2>{!data.orders.length&&<p>No orders yet.</p>}
  {data.orders.map(o=><article key={o.id}><h3>RE-ORD-{o.id}</h3><p>{items(o.items)} · {money(o.total)}</p><p>Current status: <strong>{o.status}</strong></p>{o.tracking&&<p>Tracking reference: {o.tracking}</p>}
  {o.invoice_id&&<button disabled={w.busy} onClick={()=>w.run(async()=>{const r=await fetch("/api/customer/invoices/"+o.invoice_id+"/pdf",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw Error("Invoice download failed");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="RE-INV-"+String(o.invoice_id).padStart(6,"0")+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>Download invoice</button>}
- <ol className="cv-timeline">{stages.map((s,i)=><li key={s} className={i<=stages.indexOf(o.status)?"cv-done":""}>{s}{s===o.status?" (current)":""}</li>)}</ol>
+ <ol className="cv-timeline">{orderStages(o).map((s,i)=><li key={s} className={i<=orderStages(o).indexOf(o.status)?"cv-done":""}>{s}{s===o.status?" (current)":""}</li>)}</ol>
  <h4>Order updates</h4>{data.events.filter(e=>e.order_id===o.id).map(e=><p key={e.id}>{new Date(e.created_at).toLocaleString()} · {e.status} {e.note}</p>)}</article>)}<CustomerService token={token}/></>}
  </>}</section>
 }
@@ -80,11 +83,11 @@ export function CustomerManagement({token,user}){
  {q.customer_id&&<p>Shared with customer #{q.customer_id}</p>}
  {q.customer_id&&q.status==="Accepted"&&!data.orders.some(o=>o.quote_id===q.id)&&<form onSubmit={e=>{const billing=fields(e);if(window.confirm("Create order and generate invoice from this accepted quotation?"))w.run(async()=>{await call("/orders","POST",{quote_id:q.id,billing});await load()})}}>
  <label>Billing address (optional)<textarea name="address" maxLength={500}/></label><label>Customer GSTIN (optional)<input name="gstin" maxLength={30}/></label><button disabled={w.busy}>Create order & invoice</button></form>}</article>})}
- <h4>Orders</h4>{data.orders.map(o=><article key={o.id}><h4>RE-ORD-{o.id} · {o.name}</h4><p>{o.email} · {o.status}</p>
+ <h4>Orders</h4>{data.orders.map(o=><article key={o.id}><h4>RE-ORD-{o.id} · {o.name}</h4><p>{o.email} · {o.status}</p>{o.partner_due!=null&&<p>Partner balance: {money(o.partner_due)} · Record payments in Dealers.</p>}
  {o.invoice_id?<p>Invoice RE-INV-{String(o.invoice_id).padStart(6,"0")} · Download or email in Invoices.</p>:<p>Generate a historical invoice in the Invoices tab.</p>}
  <p>Stock allocation: <strong>{o.allocation_status||"Not reserved"}</strong>{["Confirmed","Payment received","Processing"].includes(o.status)&&" · Reserve linked catalogue items in Inventory before dispatch."}</p>
  <form key={o.id+":"+o.status+":"+o.tracking} onSubmit={e=>{const v=fields(e);w.run(async()=>{await call("/orders/"+o.id,"PATCH",v);await load()})}}>
- <label>Status<select name="status" defaultValue={o.status}>{stages.slice(stages.indexOf(o.status),stages.indexOf(o.status)+2).map(s=><option key={s}>{s}</option>)}</select></label>
+ <label>Status<select name="status" defaultValue={o.status}>{orderStages(o).slice(orderStages(o).indexOf(o.status),orderStages(o).indexOf(o.status)+2).map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Tracking reference<input name="tracking" defaultValue={o.tracking} maxLength={250}/></label><label>Customer-visible update<input name="note" maxLength={500}/></label><button disabled={w.busy}>Update order</button></form></article>)}
  </section>
 }

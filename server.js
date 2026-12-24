@@ -211,6 +211,7 @@ const commerce = require("./commerce")(app, db, business);
 const customerPortal = require("./customer")(app, db, business, commerce);
 const service = require("./service")(app, db, business, customerPortal);
 const fieldService = require("./technician")(app, db, business, customerPortal, service);
+const dealer = require("./dealer")(app,db,business,customerPortal,commerce);
 const procurement = require("./procurement")(app, db, business);
 const auth = business.auth;
 
@@ -1217,6 +1218,7 @@ async function start() {
       await service.init();
       await fieldService.init();
       await procurement.init();
+      await dealer.init();
     });
   } catch (error) {
     error.startupStep ||= "Business schema and permissions";

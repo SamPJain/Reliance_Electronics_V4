@@ -86,7 +86,7 @@ module.exports = (app,db,business,commerce) => {
  app.get("/api/customer/dashboard",auth,wrap(async(req,res)=>{
   const id=req.customer.id;
   const quotes=await query("SELECT q.id,q.items,q.total,q.status,q.valid_until FROM v4_customer_quotes x JOIN v3_quotes q ON q.id=x.quote_id WHERE x.customer_id=? AND q.deleted_at IS NULL ORDER BY q.id DESC",[id]);
-  const orders=await query("SELECT o.*,q.items,q.total,i.id invoice_id FROM v4_orders o JOIN v3_quotes q ON q.id=o.quote_id LEFT JOIN v5_invoices i ON i.order_id=o.id WHERE o.customer_id=? ORDER BY o.id DESC",[id]);
+  const orders=await query("SELECT o.*,d.total-d.paid partner_due,q.items,q.total,i.id invoice_id FROM v4_orders o JOIN v3_quotes q ON q.id=o.quote_id LEFT JOIN v54_requests d ON d.order_id=o.id LEFT JOIN v5_invoices i ON i.order_id=o.id WHERE o.customer_id=? ORDER BY o.id DESC",[id]);
   const events=await query("SELECT e.* FROM v4_order_events e JOIN v4_orders o ON o.id=e.order_id WHERE o.customer_id=? ORDER BY e.id",[id]);
   res.json({customer:req.customer,quotes,orders,events});
  }));
@@ -111,7 +111,7 @@ module.exports = (app,db,business,commerce) => {
  app.get("/api/v4/manage",...staff,wrap(async(req,res)=>{
   const customers=await query("SELECT id,email,name,active,password_hash IS NOT NULL AS activated FROM v4_customers ORDER BY id DESC");
   const quotes=await query("SELECT q.id,q.customer,q.total,q.status,q.valid_until,x.customer_id FROM v3_quotes q LEFT JOIN v4_customer_quotes x ON x.quote_id=q.id WHERE q.deleted_at IS NULL ORDER BY q.id DESC");
-  const orders=await query("SELECT o.*,c.name,c.email,a.status allocation_status,i.id invoice_id FROM v4_orders o JOIN v4_customers c ON c.id=o.customer_id LEFT JOIN v5_order_allocations a ON a.order_id=o.id LEFT JOIN v5_invoices i ON i.order_id=o.id ORDER BY o.id DESC");
+  const orders=await query("SELECT o.*,d.total-d.paid partner_due,c.name,c.email,a.status allocation_status,i.id invoice_id FROM v4_orders o JOIN v4_customers c ON c.id=o.customer_id LEFT JOIN v5_order_allocations a ON a.order_id=o.id LEFT JOIN v54_requests d ON d.order_id=o.id LEFT JOIN v5_invoices i ON i.order_id=o.id ORDER BY o.id DESC");
   res.json({customers,quotes,orders});
  }));
  app.post("/api/v4/customers",...staff,wrap(async(req,res)=>{
@@ -174,7 +174,11 @@ module.exports = (app,db,business,commerce) => {
   const status=req.body.status,tracking=text(req.body.tracking,250),note=text(req.body.note);
   await transaction(async c=>{
    const [[o]]=await c.execute("SELECT * FROM v4_orders WHERE id=? FOR UPDATE",[req.params.id]);
-   if(!o||!stages.includes(status)||stages.indexOf(status)<stages.indexOf(o.status)||stages.indexOf(status)>stages.indexOf(o.status)+1)throw fail("Choose the current or next order stage");
+   const [[partner]]=await c.execute("SELECT total,paid FROM v54_requests WHERE order_id=?",[req.params.id]);
+   const credit=partner&&Number(partner.paid)<Number(partner.total);
+   if(credit&&status==="Payment received")throw fail("Record payment in Dealers first");
+   const path=credit?stages.filter(s=>s!=="Payment received"):stages;
+   if(!o||!path.includes(status)||path.indexOf(status)<path.indexOf(o.status)||path.indexOf(status)>path.indexOf(o.status)+1)throw fail("Choose the current or next order stage");
    if(status==="Dispatched"&&o.status!=="Dispatched")await commerce.dispatchOrder(c,o.id,req.user.id);
    await c.execute("UPDATE v4_orders SET status=?,tracking=? WHERE id=?",[status,tracking,o.id]);
    await c.execute("INSERT INTO v4_order_events(order_id,status,note) VALUES (?,?,?)",[o.id,status,note]);
